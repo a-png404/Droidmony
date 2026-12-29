@@ -15,7 +15,10 @@ if [ ! -d "$W/mesa" ]; then rm -rf "$W/mesa.new"; git init -q "$W/mesa.new"; get
   # its driver/ is the Mesa tree; the rest of that repository (Android, desktop Linux) is not used here
   # of the patch for Turnip and zink, what every driver needs here
   awk '/^diff /{ on=0; next } /^--- /{ on=$2 ~ /^a\/(meson\.build|src\/compiler\/spirv\/spirv_to_nir\.c|src\/util\/(compress|disk_cache_os|log)\.c|src\/vulkan\/runtime\/vk_device\.c)$/ } on' drivers/mesa/mesa.patch > "$W/common.patch"; [ "$(grep -c '^--- ' "$W/common.patch")" = 6 ] || { echo "mesa.patch no longer has the six parts that the Mali driver needs too"; exit 1; }; patch -s -p1 -d "$W/mesa.new/driver" < "$W/common.patch"
-  [ ! -f "$H/mali.patch" ] || patch -s -p1 -d "$W/mesa.new/driver" < "$H/mali.patch"; mv "$W/mesa.new/driver" "$W/mesa"; rm -rf "$W/mesa.new"; fi
+  [ ! -f "$H/mali.patch" ] || patch -s -p1 -d "$W/mesa.new/driver" < "$H/mali.patch"
+  # its include/vulkan keeps Mesa's copy of the Khronos headers, without vulkan_ohos.h, which vulkan.h includes when VK_USE_PLATFORM_OHOS is set; the sysroot's Vulkan headers have it
+  [ -f "$W/mesa.new/driver/include/vulkan/vulkan_ohos.h" ] || cp "$S/vulkan/vulkan_ohos.h" "$W/mesa.new/driver/include/vulkan/"
+  mv "$W/mesa.new/driver" "$W/mesa"; rm -rf "$W/mesa.new"; fi
 quiet() { L=$W/$1.log; shift; "$@" > "$L" 2>&1 || { grep -E 'error|ERROR|FAILED|undefined' "$L" | head -40; tail -25 "$L"; exit 1; }; }
 NONE="-Dbuildtype=release -Dplatforms= -Dgallium-drivers= -Dvulkan-drivers=panfrost -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Degl=disabled -Dglx=disabled -Dgbm=disabled -Dzstd=disabled"
 # the compilers for the driver's own shaders, for the computer
