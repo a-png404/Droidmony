@@ -101,3 +101,19 @@ diff --git a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c b/src/panfrost
     nir_def *base = PAN_ARCH >= 9
                        ? nir_load_constant_base_ptr(b, 1, 64)
                        : load_sysval(b, common, 64, constant_data);
+diff --git a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
+--- a/src/panfrost/vulkan/panvk_wsi.c
++++ b/src/panfrost/vulkan/panvk_wsi.c
+@@ -97,7 +97,11 @@
+    wsi_device_finish(&physical_device->wsi_device, &instance->vk.alloc);
+ }
+ 
+-#if !DETECT_OS_ANDROID
++/* msh: panvk_g2_framegen.c, which holds the two functions called below, is built only with a WSI
++ * platform (Android, Wayland, X11); this driver is built without one (-Dplatforms=) and presents
++ * through HarmonyOS' own ICD. */
++#if !DETECT_OS_ANDROID && (defined(VK_USE_PLATFORM_ANDROID_KHR) || defined(VK_USE_PLATFORM_WAYLAND_KHR) || \
++                           defined(VK_USE_PLATFORM_XCB_KHR) || defined(VK_USE_PLATFORM_XLIB_KHR))
+ /* The end of a frame, for PANVK_KBASE_INFLIGHT_FRAMES. Android counts it in
+  * QueueSignalReleaseImageANDROID. Without the count an application that submits three times a
+  * frame was held to two submissions in flight: it waited for its previous frame before it could
