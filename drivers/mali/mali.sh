@@ -36,5 +36,7 @@ export PAN_G2_ISEL2="${PAN_G2_ISEL2:-0}" PAN_G2_LATENCY="${PAN_G2_LATENCY:-96}" 
 [ -f "$W/out/build.ninja" ] || quiet setup meson setup "$W/out" "$W/mesa" --cross-file "$W/cross.ini" --wrap-mode=nodownload $NONE -Db_ndebug=true -Dpanvk-g2-lsfg=false -Dmesa-clc=system -Dprecomp-compiler=system -Dllvm=disabled -Dshader-cache=enabled -Dshader-cache-max-size=256M -Dzlib=disabled -Dexpat=disabled -Dxmlconfig=disabled -Dlibunwind=disabled -Dvalgrind=disabled -Dbuild-tests=false -Dvideo-codecs= -Dtools= -Dvulkan-icd-dir=x
 quiet link ninja -C "$W/out" src/panfrost/vulkan/libvulkan_panfrost.so
 DYLD_LIBRARY_PATH=${OC%/lib/rustlib*}/lib LD_LIBRARY_PATH=${OC%/lib/rustlib*}/lib "$OC" --strip-unneeded "$W/out/src/panfrost/vulkan/libvulkan_panfrost.so" "$R/build/vulkan.mali.so"; ls -la "$R/build/vulkan.mali.so"
+# msh: debug aid, unstripped driver kept for symbolizing crashes (uploaded as artifact mali-debug)
+cp "$W/out/src/panfrost/vulkan/libvulkan_panfrost.so" "$R/build/vulkan.mali.debug.so"
 # musl's library, which it was linked against, has these and HarmonyOS' has not: with one of them missing the driver is not loaded at all, and HarmonyOS' renderer ends at its first picture
 N=$(ls /usr/bin/llvm-nm /usr/lib/llvm-*/bin/llvm-nm 2>/dev/null | head -1); if "$N" -D --undefined-only "$R/build/vulkan.mali.so" | grep -E ' pthread_(cancel|setcancel)'; then echo "HarmonyOS' C library does not have these"; rm "$R/build/vulkan.mali.so"; exit 1; fi
