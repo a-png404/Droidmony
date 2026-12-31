@@ -24,16 +24,20 @@ static bool layout(const AllocInfo&a,u32*stride,u64*size){ if(!a.w||!a.h||(a.for
   default:
     *stride=d_plain(a.usage)?d_tight(a.w*bpp(a.format),bpp(a.format)):d_row(a.w*bpp(a.format),bpp(a.format));
     *size=(u64)*stride*a.h; } if(a.expected>*size)*size=a.expected; return *size<(1ull<<31); }
+// temporary diagnosis: who maps, unmaps or flushes a YUV buffer, how often
+static u32 dbg_n[8];
+static void dbg(const char*w,int fmt,int fd,int x,int slot){ u32 c=__atomic_add_fetch(&dbg_n[slot],1,__ATOMIC_RELAXED); if(c<=12||c%300==0) HiLogPrint(3,4,0xD001400,"mshbuf","dbg %{public}s pid=%{public}d tid=%{public}d fmt=%{public}d fd=%{public}d x=%{public}d n=%{public}u",w,(int)getpid(),(int)gettid(),fmt,fd,x,c); }
+static bool yuvfmt(int f){ return f==24||f==25||f==28||f==29||f==35||f==36; }
 struct Buffers {
   virtual ~Buffers(){}
-  virtual int32_t AllocMem(const AllocInfo&a,BufferHandle*&out)const{ out=nullptr; u32 st; u64 sz; if(!layout(a,&st,&sz))return BAD; int fd=screen_alloc(a.w,a.h,a.format,a.usage,st,sz); if(fd<0)fd=plain_alloc(((sz+4095)&~4095ull)+META); if(fd<0){ HiLogPrint(3,6,0xD001400,"mshbuf","%{public}ux%{public}u format %{public}u: %{public}d",a.w,a.h,a.format,errno); return -6; }
+  virtual int32_t AllocMem(const AllocInfo&a,BufferHandle*&out)const{ out=nullptr; u32 st; u64 sz; if(!layout(a,&st,&sz))return BAD; int fd=screen_alloc(a.w,a.h,a.format,a.usage,st,sz); if(fd<0)fd=plain_alloc(((sz+4095)&~4095ull)+META); if(fd<0){ HiLogPrint(3,6,0xD001400,"mshbuf","%{public}ux%{public}u format %{public}u: %{public}d",a.w,a.h,a.format,errno); return -6; } if(yuvfmt(a.format))dbg("alloc",(int)a.format,fd,(int)st,0);
     auto*h=(BufferHandle*)calloc(1,sizeof(BufferHandle)); h->fd=fd; h->width=(int)a.w; h->height=(int)a.h; h->stride=(int)st; h->size=(int)sz; h->format=(int)a.format; h->usage=a.usage; { void*p=mmap(0,META,PROT_READ|PROT_WRITE,MAP_SHARED,fd,(off_t)((sz+4095)&~4095ull)); if(p!=MAP_FAILED){ for(u32 i=0;i<META/4;i++)((volatile u32*)p)[i]=0; munmap(p,META); } } out=h; return OK; }
   virtual void FreeMem(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(h->virAddr)munmap(h->virAddr,h->size); h->virAddr=nullptr; 
     if(h->fd>=0)screen_free(h->fd,(u32)h->format,h->usage);
     if(h->fd>=0)close(h->fd); h->fd=-1; for(u32 i=0;i<h->reserveFds;i++)if(h->reserve[i]>=0)close(h->reserve[i]); free(h); }
-  virtual void*Mmap(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(h->virAddr)return h->virAddr; void*p=mmap(0,h->size,PROT_READ|PROT_WRITE,MAP_SHARED,h->fd,0); if(p==MAP_FAILED){ HiLogPrint(3,6,0xD001400,"mshbuf","mmap %{public}d: %{public}d",h->size,errno); return nullptr; } return h->virAddr=p; }
-  virtual int32_t Unmap(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(h->virAddr)munmap(h->virAddr,h->size); h->virAddr=nullptr; return OK; }
-  virtual int32_t FlushCache(const BufferHandle&h)const{ cpu_sync(h.fd,true); return OK; } virtual int32_t InvalidateCache(const BufferHandle&h)const{ cpu_sync(h.fd,false); return OK; }
+  virtual void*Mmap(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(yuvfmt(h->format))dbg("mmap",h->format,h->fd,(int)(uintptr_t)h->virAddr,1); if(h->virAddr)return h->virAddr; void*p=mmap(0,h->size,PROT_READ|PROT_WRITE,MAP_SHARED,h->fd,0); if(p==MAP_FAILED){ HiLogPrint(3,6,0xD001400,"mshbuf","mmap %{public}d: %{public}d",h->size,errno); return nullptr; } return h->virAddr=p; }
+  virtual int32_t Unmap(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(yuvfmt(h->format))dbg("unmap",h->format,h->fd,(int)(uintptr_t)h->virAddr,2); if(h->virAddr)munmap(h->virAddr,h->size); h->virAddr=nullptr; return OK; }
+  virtual int32_t FlushCache(const BufferHandle&h)const{ if(yuvfmt(h.format))dbg("flush",h.format,h.fd,h.size,3); cpu_sync(h.fd,true); return OK; } virtual int32_t InvalidateCache(const BufferHandle&h)const{ if(yuvfmt(h.format))dbg("inval",h.format,h.fd,h.size,4); cpu_sync(h.fd,false); return OK; }
   virtual int32_t IsSupportedAlloc(const void*,void*)const{ return UNSUPPORTED; }
   virtual int32_t RegisterBuffer(const BufferHandle&){ return OK; }
   virtual int32_t SetMetadata(const BufferHandle&h,u32 key,const Vec<u8>&v){ MetaMap m(h); if(!m.m)return FAIL; if(v.size()>sizeof m.m->e[0].data)return BAD; int free=-1; for(int i=0;i<15;i++){ auto&e=m.m->e[i]; if(e.key==key+1){ free=i; break; } if(!e.key&&free<0)free=i; } if(free<0)return -6; auto&e=m.m->e[free]; e.key=key+1; e.len=(u32)v.size(); memcpy(e.data,v.b,v.size()); m.keep(); return OK; }
