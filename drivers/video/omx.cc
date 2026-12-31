@@ -197,12 +197,14 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         // outside this lock, so recheck before sleeping or sending input.
         if(stop||!cmds.empty())continue;
       }
-      // Input headers must be consumed and handed back to the client even
-      // while no output header is free: the player waits for those
-      // EmptyBufferDone callbacks before it renders and returns output
-      // headers, so holding them back deadlocks the client. The host
-      // output backlog limit below (ready+inflight) is the only brake.
-      if(run&&!in.empty()&&!eos_in&&ready+inflight<12){
+      // Input headers must always be consumed and handed back to the client:
+      // the player waits for those EmptyBufferDone callbacks before it
+      // renders and returns output headers, so holding them back deadlocks
+      // it. The host reports the decoded backlog (ready) which can stay
+      // above any small limit once its output pool fills up, and then no
+      // output header would ever come back to drain it. The host's own
+      // input buffer pool (VS_BUSY) is the only brake needed.
+      if(run&&!in.empty()&&!eos_in){
         Hdr*h=in.v[in.t%64];
         pthread_mutex_unlock(&m);
         Ans a{};
