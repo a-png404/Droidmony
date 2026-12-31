@@ -5,6 +5,8 @@
 #include <stdarg.h>
 #define LOG(l,...) HiLogPrint(3,l,0xD001400,"mshvideo",__VA_ARGS__)
 typedef int64_t i64;
+static void flog(const char*f,...){ char b[256]; va_list a; va_start(a,f); int k=vsnprintf(b,sizeof b,f,a); va_end(a); if(k<=0)return; int fdx=open("/data/log/mshvid.log",O_WRONLY|O_CREAT|O_APPEND,0666); if(fdx>=0){ ssize_t w=write(fdx,b,k<(int)sizeof b?k:(int)sizeof b); (void)w; close(fdx);} }
+static i64 nowms(){ timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return (i64)t.tv_sec*1000+t.tv_nsec/1000000; }
 #include "video.h"
 enum : u32 { OK=0, BadName=0x80001003, BadParam=0x80001005, NotImpl=0x80001006, NoRes=0x80001000, BadIndex=0x8000101A, NoMore=0x8000100E, BadState=0x80001018 };
 enum { Loaded=1, Idle=2, Executing=3, Pause=4 }; enum { cState, cFlush, cDisable, cEnable }; enum { evDone, evError, evMark, evPort }; enum { fEOS=1, fCORRUPT=8, fSYNC=0x20, fCONFIG=0x80 };
@@ -23,6 +25,7 @@ enum { PHONE=1 };
 static u32 next_id=1;
 struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIALIZER; pthread_cond_t cv; pthread_t th; bool stop=false; Calls cb{}; int st=Loaded,want=Loaded; PortDef port[2]; u32 have[2]={0,0}; bool changing=false,eos_in=false,eos_out=false,broken=false; Ring<Cmd,64> cmds; Ring<Hdr*,64> in,out; int ready=0,inflight=0; u32 crop[2]={0,0}; u64 nin=0,nout=0;
   // making films: what the system asked for, and the times of the pictures inside (the chip gets microseconds, the system may count in nanoseconds)
+  i64 lastlog=0,lastw=0; u64 nfill=0,nempty=0;
   u32 bitrate=10000000,control=1,gop=60,aspects=0; bool set=false,key=false,even=false; u32 kept[8][64]; u32 nkept=0; Ring<i64,128> times;
   bool encoder(){ VMsg q; memset(&q,0,sizeof q); q.op=V_SET; q.w=(int)port[0].w; q.h=(int)port[0].h; q.color=port[0].color; q.size=bitrate; q.uv=port[0].rate; q.stride=(int)gop; q.wait=(int)control; q.ready=(int)aspects; q.flags=key; key=false; set=true; return v.ask(q)&&q.status>=0; }
   // The system counts in nanoseconds or in microseconds, from the start of the machine or of the film, and does not say which. Pictures of one film are never a second apart, so a step of a million is nanoseconds
@@ -63,7 +66,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
       pthread_mutex_lock(&m);
     }
   }
-  void wait(){ pthread_cond_wait(&cv,&m); }
+  void wait(){ i64 t=nowms(); if(!k->enc&&t-lastw>=400){ lastw=t; flog("t=%lld wait id=%u st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)t,id,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } pthread_cond_wait(&cv,&m); }
   bool full(int p){ return !port[p].enabled||have[p]>=port[p].count; }
   bool flush_host(u32 p){
     // Snapshot both ports before the first callback. Requeued buffers
@@ -133,6 +136,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
   void set_size(int p,u32 w,u32 h){ PortDef&d=port[p]; d.w=w; d.h=h; if((p!=0)!=k->enc){ d.stride=(int)w; d.slice=h; d.bufsize=w*h*3/2; } else { u32 z=w*h*3/4; if(z<(1u<<20))z=1u<<20; z=(z+4095)&~4095u; if(d.bufsize<z)d.bufsize=z; } }
   void work(){ prctl_name(); pthread_mutex_lock(&m); while(!stop){
       if(!cmds.empty()){ command(cmds.get()); continue; }
+      { i64 nw=nowms(); if(!k->enc&&nw-lastlog>=500){ lastlog=nw; flog("t=%lld st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)nw,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } }
       bool run=st==Executing&&!broken;
       if(k->enc){ if((!run||!film())&&!stop&&cmds.empty())wait(); continue; }
       if(run&&!out.empty()&&!changing&&port[1].enabled&&!eos_out&&(ready>0||inflight>0||eos_in)){
@@ -159,6 +163,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
           if(a.status==VS_END){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); }
           else if(!nout++)LOG(4,"first picture");
           pthread_mutex_unlock(&m);
+          flog("t=%lld d1pre id=%u st=%d\n",(long long)nowms(),id,a.status);
           done(1,h);
           pthread_mutex_lock(&m);
           continue;
@@ -255,7 +260,7 @@ static u32 c_buf(Comp*c,Hdr**o,u32 p,void*app,u32 n,u8*b){ if(!ours(c)||p>1||!o)
 static u32 c_alloc(Comp*c,Hdr**o,u32 p,void*app,u32 n){ if((p&&!c->k->enc)||n>64u<<20)return BadParam; u8*b=(u8*)calloc(1,n); u32 r=b?c_buf(c,o,p,app,n,b):(u32)NoRes; if(r)free(b); else (*o)->plat=b; return r; }
 static u32 c_free(Comp*c,u32 p,Hdr*h){ if(!ours(c)||p>1||!h)return BadParam; free(h->plat); free(h); pthread_mutex_lock(&c->m); if(c->have[p])c->have[p]--; c->port[p].populated=0; c->wake(); pthread_mutex_unlock(&c->m); return OK; }
 static u32 c_queue(Comp*c,Hdr*h,int p){ if(!ours(c)||!h)return BadParam; if(!p&&(h->off>h->alloc||h->filled>h->alloc-h->off))return BadParam; pthread_mutex_lock(&c->m); if(c->stop||!c->port[p].enabled){ pthread_mutex_unlock(&c->m); return BadState; } bool ok=(p?c->out:c->in).put(h); c->wake(); pthread_mutex_unlock(&c->m); return ok?OK:NoRes; }
-static u32 c_empty(Comp*c,Hdr*h){ return c_queue(c,h,0); } static u32 c_fill(Comp*c,Hdr*h){ return c_queue(c,h,1); }
+static u32 c_empty(Comp*c,Hdr*h){ c->nempty++; return c_queue(c,h,0); } static u32 c_fill(Comp*c,Hdr*h){ c->nfill++; return c_queue(c,h,1); }
 static u32 c_calls(Comp*c,Calls*k,void*app){ c->cb=*k; c->app=app; return OK; }
 static u32 c_deinit(Comp*){ return OK; } static u32 c_none(Comp*,u32,void*,u32,void*){ return NotImpl; } static u32 c_egl(Comp*,Hdr**,u32,void*,void*){ return NotImpl; }
 static u32 c_role(Comp*c,u8*r,u32 i){ if(i)return NoMore; strcpy((char*)r,c->k->role); return OK; }
