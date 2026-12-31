@@ -1,7 +1,8 @@
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
+index ebb0cc9..013cc82 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
-@@ -240,6 +240,10 @@
+@@ -244,6 +244,10 @@ struct kbase_ioctl_sticky_resource {
  #define KBASE_MEM_FLAGS_RW   (0x204full | BASE_MEM_COHERENT_LOCAL)
  #define KBASE_MEM_FLAGS_EXEC 0x17ull
  
@@ -12,18 +13,20 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_km
  /* Bit 11, which the vendor also passes (its other captured shape is 0x380f). Without it the
   * GPU's own units are not coherent with one another on this memory: the tiler did not see what
   * an earlier tiler job left in the shared tiler context, so of several draws in one render pass
-@@ -921,6 +925,10 @@
+@@ -1007,6 +1011,12 @@ kbase_kmod_bo_wait(struct pan_kmod_bo *bo, int64_t timeout_ns, bool for_read_onl
     return false;
  }
  
-+/* msh: set around pan_kmod_bo_import() by the thread that imports a buffer the display reads
-+ * (drivers/vulkan/icd.cc marks those); see kbase_import_dmabuf(). */
++/* msh: set around pan_kmod_bo_import() by the thread that imports a buffer the display reads,
++ * and one the CPU wrote and the GPU only reads (YUV video frames); drivers/vulkan/icd.cc marks
++ * those; see kbase_import_dmabuf(). */
 +__thread bool kbase_kmod_import_for_display;
++__thread bool kbase_kmod_import_for_cpu;
 +
  /* Imports a dma-buf as a SAME_VA region and maps its anchor. Returns the size in pages, or 0. */
  static uint64_t
  kbase_import_dmabuf(struct pan_kmod_dev *dev, int fd, off_t size, void **anchor_out)
-@@ -930,9 +938,17 @@
+@@ -1016,9 +1026,21 @@ kbase_import_dmabuf(struct pan_kmod_dev *dev, int fd, off_t size, void **anchor_
      * composes with the vendor driver, and when both read one screen buffer at the same time and we had
      * mapped it without the flag, the GPU raised GPU_SHAREABILITY_FAULT (0x88) and was reset. */
     int dmabuf = fd;
@@ -35,6 +38,10 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_km
 +   uint64_t import_flags = 0xfull | BASE_MEM_COHERENT_LOCAL;
 +   if (kbase_kmod_import_for_display)
 +      import_flags &= ~(uint64_t)BASE_MEM_COHERENT_SYSTEM;
++   /* msh: CPU-written frame (video): let the GPU snoop the CPU caches, or it reads stale cache
++    * lines from earlier frames (thin horizontal pieces of the old picture). */
++   if (kbase_kmod_import_for_cpu)
++      import_flags |= BASE_MEM_COHERENT_SYSTEM;
     union kbase_ioctl_mem_import req = {
        .in = {
 -         .flags = 0xfull | BASE_MEM_COHERENT_LOCAL,
@@ -42,40 +49,78 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_km
           .phandle = (uint64_t)(uintptr_t)&dmabuf,
           .type = BASE_MEM_IMPORT_TYPE_UMM,
        },
+@@ -1037,8 +1059,26 @@ kbase_import_dmabuf(struct pan_kmod_dev *dev, int fd, off_t size, void **anchor_
+       }
+    }
+    if (!imported && pan_kmod_ioctl(dev->fd, KBASE_IOCTL_MEM_IMPORT, &req)) {
+-      mesa_loge("kbase: MEM_IMPORT of dma-buf fd %d failed (err=%d)", fd, errno);
+-      return 0;
++      const int err = errno;
++      if (import_flags & BASE_MEM_COHERENT_SYSTEM) {
++         /* msh: some kernels refuse a coherent import; fall back to the ordinary flags. */
++         req.in.flags &= ~(uint64_t)BASE_MEM_COHERENT_SYSTEM;
++         if (group) {
++            union kbase_ioctl_mem_import grouped_req = req;
++            grouped_req.in.flags |= group << BASE_MEM_GROUP_ID_SHIFT;
++            if (!pan_kmod_ioctl(dev->fd, KBASE_IOCTL_MEM_IMPORT, &grouped_req)) {
++               req = grouped_req;
++               imported = true;
++            }
++         }
++         if (!imported && !pan_kmod_ioctl(dev->fd, KBASE_IOCTL_MEM_IMPORT, &req))
++            imported = true;
++      }
++      if (!imported) {
++         errno = err;
++         mesa_loge("kbase: MEM_IMPORT of dma-buf fd %d failed (err=%d)", fd, errno);
++         return 0;
++      }
+    }
+ 
+    const uint64_t pages = req.out.va_pages;
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.h b/src/panfrost/lib/kmod/kbase_kmod.h
+index d1baebd..e9ea64b 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.h
 +++ b/src/panfrost/lib/kmod/kbase_kmod.h
-@@ -239,4 +239,8 @@
+@@ -241,4 +241,10 @@ uint64_t pan_kmod_kbase_sync_csf_seq(const uint32_t *handles, unsigned count, co
  int pan_kmod_kbase_sync_merge(int fd1, int fd2);
  bool pan_kmod_kbase_csf_group_faulted(const struct pan_kmod_kbase_csf_group *group);
  
 +/* msh: set around pan_kmod_bo_import() by the thread that imports a buffer the display reads.
-+ * Such a buffer must not share caches with the CPU, see kbase_import_dmabuf(). */
++ * Such a buffer must not share caches with the CPU, see kbase_import_dmabuf().
++ * import_for_cpu is for CPU-written YUV buffers the GPU only reads; those are imported coherent. */
 +extern __thread bool kbase_kmod_import_for_display;
++extern __thread bool kbase_kmod_import_for_cpu;
 +
  #endif /* KBASE_KMOD_H */
 diff --git a/src/panfrost/vulkan/panvk_device_memory.c b/src/panfrost/vulkan/panvk_device_memory.c
+index 2d89d19..2de2c86 100644
 --- a/src/panfrost/vulkan/panvk_device_memory.c
 +++ b/src/panfrost/vulkan/panvk_device_memory.c
-@@ -325,7 +325,14 @@
+@@ -325,7 +325,18 @@ panvk_AllocateMemory(VkDevice _device,
           fd_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT ||
           fd_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT);
  
-+      /* msh: drivers/vulkan/icd.cc marks buffers that go to the screen */
++      /* msh: drivers/vulkan/icd.cc marks buffers that go to the screen, and CPU-written YUV
++       * buffers the GPU only reads */
 +      for (const VkBaseInStructure *ext = pAllocateInfo->pNext; ext;
 +           ext = ext->pNext) {
 +         if ((uint32_t)ext->sType == 1000999001u)
 +            kbase_kmod_import_for_display = true;
++         if ((uint32_t)ext->sType == 1000999002u)
++            kbase_kmod_import_for_cpu = true;
 +      }
        mem->bo = pan_kmod_bo_import(device->kmod.dev, fd_info->fd);
 +      kbase_kmod_import_for_display = false;
++      kbase_kmod_import_for_cpu = false;
        if (!mem->bo) {
           result = panvk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
           goto err_destroy_mem;
 diff --git a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c b/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c
+index a17d0b1..23b7797 100644
 --- a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c
 +++ b/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c
-@@ -1036,6 +1036,25 @@
+@@ -1036,6 +1036,25 @@ lower_load_constant(nir_builder *b, nir_intrinsic_instr *intr,
      */
     nir_def *offset =
        nir_iadd_imm(b, intr->src[0].ssa, nir_intrinsic_base(intr));
@@ -102,9 +147,10 @@ diff --git a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c b/src/panfrost
                        ? nir_load_constant_base_ptr(b, 1, 64)
                        : load_sysval(b, common, 64, constant_data);
 diff --git a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
+index d0c4684..3166322 100644
 --- a/src/panfrost/vulkan/panvk_wsi.c
 +++ b/src/panfrost/vulkan/panvk_wsi.c
-@@ -97,7 +97,11 @@
+@@ -97,7 +97,11 @@ panvk_wsi_finish(struct panvk_physical_device *physical_device)
     wsi_device_finish(&physical_device->wsi_device, &instance->vk.alloc);
  }
  
