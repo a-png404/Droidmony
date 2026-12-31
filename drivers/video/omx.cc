@@ -145,7 +145,10 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         const bool idle=in.empty();
         pthread_mutex_unlock(&m);
         Ans a={-1};
+        i64 d0=nowms();
         if(bh&&bh->fd>=0)a=picture(bh,eos_in,idle);
+        i64 d1=nowms();
+        if(d1-d0>=150){ flog("t=%lld vslow id=%u dt=%lld st=%d\n",(long long)d1,id,(long long)(d1-d0),a.status); }
         pthread_mutex_lock(&m);
         if(stop)break;
         if(a.status<0){
@@ -163,9 +166,14 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
           if(a.status==VS_END){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); }
           else if(!nout++)LOG(4,"first picture");
           pthread_mutex_unlock(&m);
-          flog("t=%lld d1pre id=%u st=%d\n",(long long)nowms(),id,a.status);
+          i64 t0=nowms();
+          flog("t=%lld d1pre id=%u st=%d\n",(long long)t0,id,a.status);
           done(1,h);
+          i64 t1=nowms();
+          if(t1-t0>=150)flog("t=%lld d1slow id=%u dt=%lld\n",(long long)t1,id,(long long)(t1-t0));
           pthread_mutex_lock(&m);
+          i64 t2=nowms();
+          if(t2-t1>=150)flog("t=%lld lkslow id=%u dt=%lld\n",(long long)t2,id,(long long)(t2-t1));
           continue;
         }
         if(a.status==VS_NONE){
@@ -189,7 +197,10 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         Hdr*h=in.v[in.t%64];
         pthread_mutex_unlock(&m);
         Ans a{};
+        i64 i0=nowms();
         if(h->filled)a=ask(V_IN,h->buf+h->off,h->filled,(u64)h->ts,h->flags);
+        i64 i1=nowms();
+        if(i1-i0>=150)flog("t=%lld inslow id=%u dt=%lld st=%d\n",(long long)i1,id,(long long)(i1-i0),a.status);
         pthread_mutex_lock(&m);
         if(stop)break;
         if(a.status==VS_BUSY){
