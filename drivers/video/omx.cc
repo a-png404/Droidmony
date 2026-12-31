@@ -163,7 +163,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         if(a.status==VS_PIC||a.status==VS_END){
           out.get();
           h->off=0; h->ts=a.pts; h->flags=0; h->filled=a.status==VS_PIC?(u32)bh->size:0;
-          { static u64 seq; flog("t=%lld pic seq=%llu id=%u st=%d pts=%lld fl=%d sz=%u\n",(long long)nowms(),(unsigned long long)seq++,id,a.status,(long long)a.pts,(int)q.flags,(u32)bh->size); }
+          { static u64 seq; flog("t=%lld pic seq=%llu id=%u st=%d pts=%lld sz=%u\n",(long long)nowms(),(unsigned long long)seq++,id,a.status,(long long)a.pts,(u32)bh->size); }
           if(a.status==VS_END){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); }
           else if(!nout++)LOG(4,"first picture");
           pthread_mutex_unlock(&m);
