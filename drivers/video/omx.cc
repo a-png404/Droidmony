@@ -21,9 +21,10 @@ struct Kind { const char*name,*role; int codec,coding; bool enc; }; static const
 struct Dyn { int type; BufferHandle*b; }; // a picture to encode: the buffer changes each time
 template<class T,int N> struct Ring { T v[N]; u32 h=0,t=0; bool empty()const{ return h==t; } u32 n()const{ return h-t; } bool put(T x){ if(h-t==N)return false; v[h++%N]=x; return true; } T get(){ return v[t++%N]; } };
 struct Cmd { u32 c,p; }; struct Ans { int status,ready,inflight; u32 w,h; int pad; i64 pts; };
+struct PIn { u8*p; u32 n; i64 ts; u32 flags; };
 enum { PHONE=1 };
 static u32 next_id=1;
-struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIALIZER; pthread_cond_t cv; pthread_t th; bool stop=false; Calls cb{}; int st=Loaded,want=Loaded; PortDef port[2]; u32 have[2]={0,0}; bool changing=false,eos_in=false,eos_out=false,broken=false; Ring<Cmd,64> cmds; Ring<Hdr*,64> in,out; int ready=0,inflight=0; u32 crop[2]={0,0}; u64 nin=0,nout=0;
+struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIALIZER; pthread_cond_t cv; pthread_t th; bool stop=false; Calls cb{}; int st=Loaded,want=Loaded; PortDef port[2]; u32 have[2]={0,0}; bool changing=false,eos_in=false,eos_out=false,broken=false; Ring<Cmd,64> cmds; Ring<Hdr*,64> in,out; Ring<PIn,512> pin; u32 pinBytes=0; int ready=0,inflight=0; u32 crop[2]={0,0}; u64 nin=0,nout=0;
   // making films: what the system asked for, and the times of the pictures inside (the chip gets microseconds, the system may count in nanoseconds)
   i64 lastlog=0,lastw=0; u64 nfill=0,nempty=0;
   u32 bitrate=10000000,control=1,gop=60,aspects=0; bool set=false,key=false,even=false; u32 kept[8][64]; u32 nkept=0; Ring<i64,128> times;
@@ -69,6 +70,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
   }
   void wait(){ i64 t=nowms(); if(!k->enc&&t-lastw>=400){ lastw=t; flog("t=%lld wait id=%u st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)t,id,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } pthread_cond_wait(&cv,&m); }
   bool full(int p){ return !port[p].enabled||have[p]>=port[p].count; }
+  void drop_pin(){ while(!pin.empty()){ PIn q=pin.get(); free(q.p); pinBytes-=q.n; } }
   bool flush_host(u32 p){
     // Snapshot both ports before the first callback. Requeued buffers
     // belong to the next batch, even when a client recycles them inline.
@@ -80,6 +82,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
     if(stop)return false;
     flog("t=%lld flush_ret id=%u p=%u status=%d\n",(long long)nowms(),id,p,a.status);
     ready=inflight=0; eos_in=eos_out=false;
+    drop_pin();
     while(!times.empty())times.get();
     unit=0;
     if(a.status!=VS_NONE)broken=true;
@@ -197,40 +200,59 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         // outside this lock, so recheck before sleeping or sending input.
         if(stop||!cmds.empty())continue;
       }
-      // Input headers must always be consumed and handed back to the client:
-      // the player waits for those EmptyBufferDone callbacks before it
-      // renders and returns output headers, so holding them back deadlocks
-      // it. The host reports the decoded backlog (ready) which can stay
-      // above any small limit once its output pool fills up, and then no
-      // output header would ever come back to drain it. The host's own
-      // input buffer pool (VS_BUSY) is the only brake needed.
-      if(run&&!in.empty()&&!eos_in){
-        Hdr*h=in.v[in.t%64];
+      // Hand bitstream copies to the host. A busy codec means its output
+      // buffers are all held by the player, which will only give them back
+      // once it keeps running: fall through to return input headers and
+      // retry after a short sleep, the output port is still served at the
+      // top of the loop.
+      if(run&&!pin.empty()){
+        const PIn&q=pin.v[pin.t%512];
         pthread_mutex_unlock(&m);
-        Ans a{};
         i64 i0=nowms();
-        if(h->filled)a=ask(V_IN,h->buf+h->off,h->filled,(u64)h->ts,h->flags);
+        Ans a=ask(V_IN,q.p,q.n,(u64)q.ts,q.flags);
         i64 i1=nowms();
         if(i1-i0>=150)flog("t=%lld inslow id=%u dt=%lld st=%d\n",(long long)i1,id,(long long)(i1-i0),a.status);
         pthread_mutex_lock(&m);
         if(stop)break;
         if(a.status==VS_BUSY){
           ready=a.ready; inflight=a.inflight;
-          nap();
+        }else{
+          PIn d=pin.get(); pinBytes-=d.n; free(d.p);
+          if(a.w||a.inflight){ ready=a.ready; inflight=a.inflight; }
+          if(d.flags&fEOS)eos_in=true;
+          bool err=a.status<0;
+          if(err)broken=true;
+          pthread_mutex_unlock(&m);
+          if(err){ LOG(6,"decoding failed: %{public}d",a.pad); event(evError,NoRes,0); }
+          else shape(a);
+          pthread_mutex_lock(&m);
           continue;
         }
+      }
+      // Input headers are copied out and handed back to the client at once:
+      // the player waits for those EmptyBufferDone callbacks before it
+      // renders and returns output headers, so holding them back while the
+      // host codec is full (or its decoded backlog is high) deadlocks it.
+      // The copy is submitted to the host above, paced by the host codec.
+      if(run&&!in.empty()&&!eos_in){
+        Hdr*h=in.v[in.t%64];
+        u32 n=h->filled;
+        if(n){
+          if(pin.n()>=512||pinBytes+n>(16u<<20)){ nap(); continue; }
+          u8*copy=(u8*)malloc(n);
+          if(!copy){ nap(); continue; }
+          memcpy(copy,h->buf+h->off,n);
+          pin.put({copy,n,(i64)h->ts,h->flags});
+          pinBytes+=n;
+        } else if(h->flags&fEOS)eos_in=true;
         in.get(); nin++;
-        if(a.w||a.inflight){ ready=a.ready; inflight=a.inflight; }
-        if(h->flags&fEOS)eos_in=true;
         h->filled=0;
-        if(a.status<0)broken=true;
         pthread_mutex_unlock(&m);
         done(0,h);
-        if(a.status<0){ LOG(6,"decoding failed: %{public}d",a.pad); event(evError,NoRes,0); }
-        else shape(a);
         pthread_mutex_lock(&m);
         continue;
       }
+      if(run&&!pin.empty()){ nap(); continue; }
       if(run&&!changing&&port[1].enabled&&(inflight>0||eos_in)&&!eos_out&&!out.empty())nap(); else wait();
     }
     pthread_mutex_unlock(&m);
@@ -311,6 +333,7 @@ EXPORT u32 OMX_FreeHandle(void*h){
   pthread_cond_destroy(&c->cv);
   pthread_mutex_destroy(&c->m);
   c->k=nullptr;
+  c->drop_pin();
   delete c;
   return OK;
 }
