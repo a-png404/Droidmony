@@ -1,7 +1,7 @@
 // The system calls that must not reach Android's kernel as they are: paths, identity, mounts, programs, signals.
 #include "arena.h"
 // ---- paths ---- HarmonyOS' "/" is the folder ROOT. Its own absolute links were made relative when it was unpacked, so the kernel follows them.
-static const char*const realdev[]={"null","zero","full","random","urandom","tty","ptmx","fd","stdin","stdout","stderr","kgsl-3d0","mali0","dma_heap","dma_heap/system","dma_heap/system-uncached",0};
+static const char*const realdev[]={"null","zero","full","random","urandom","tty","ptmx","fd","stdin","stdout","stderr","kgsl-3d0","ion","mali0","dma_heap","dma_heap/system","dma_heap/system-uncached",0};
 // the kernel may know ROOT by another name (an app's /data/user/0/X is /data/data/X): its answers have that one
 static char kroot[256]; static int kl;
 // A device can use the system files of another one: its root then has links to folders there, and root/../base is a link to that other root. The kernel follows the links by itself;
@@ -37,10 +37,12 @@ static int tr(const char*g,Path&o,bool wr=false){ o.p=g; if(!g||g[0]!='/')return
   char gb[560]; if(have_gm()&&g_map(&A->gm,g,gb,560))g=gb;
   bool real=false; if(pre(g,"/proc")&&(!g[5]||g[5]=='/'))real=true; else if(pre(g,"/dev/")){ for(int i=0;realdev[i];i++)if(eq(g+5,realdev[i]))real=true; if(pre(g+5,"pts")&&(!g[8]||g[8]=='/'))real=true; } else if(pre(g,"/sys/devices/system/cpu"))real=true; else if((pre(g,root)&&(!g[rootlen]||g[rootlen]=='/'))||(kl>0&&pre(g,kroot)&&(!g[kl]||g[kl]=='/')))real=true; // an answer of the kernel given back to it
   if(real&&g[1]=='p'&&g[5]=='/'){ if(g[6]=='1'&&(g[7]=='/'||!g[7])&&arena_have()&&A->init_pid){ memcpy(o.b,"/proc/",6); char*w=num(o.b+6,A->init_pid); if(strlen(g)>400)return -ENAMETOOLONG; memcpy(w,g+7,strlen(g+7)+1); o.p=o.b; return 0; }
-    if(!digit(g[6])&&!pre(g+6,"self")&&!pre(g+6,"thread-self")){ if(strlen(g)+rootlen+8>560)return -ENAMETOOLONG; memcpy(o.b,root,rootlen); memcpy(o.b+rootlen,"/.fake",6); memcpy(o.b+rootlen+6,g,strlen(g)+1); if(wr||!sc(N_faccessat,-100,(u64)o.b,0)){ o.p=o.b; return 0; } } }   // our own version of a file of /proc, if there is one; nothing is ever written to the real ones
+    if(g[6]&&!digit(g[6])&&!pre(g+6,"self")&&!pre(g+6,"thread-self")){ if(strlen(g)+rootlen+8>560)return -ENAMETOOLONG; memcpy(o.b,root,rootlen); memcpy(o.b+rootlen,"/.fake",6); memcpy(o.b+rootlen+6,g,strlen(g)+1); if(wr||!sc(N_faccessat,-100,(u64)o.b,0)){ o.p=o.b; return 0; } } }   // our own version of a file of /proc, if there is one; nothing is ever written to the real ones. "/proc/" itself is the real folder: Chromium looks for self/task in it
   int l=strlen(g),r=real?0:rootlen; if(l+r+1>560)return -ENAMETOOLONG; memcpy(o.b,root,r); memcpy(o.b+r,g,l+1); o.p=o.b; return 0; }
 static i64 strip(char*b,i64 n,const char*r,int l){ if(l<=0||n<l||memcmp(b,r,l)||(n>l&&b[l]!='/'))return -1; if(n==l){ b[0]='/'; return 1; } n-=l; for(i64 i=0;i<n;i++){ b[i]=b[i+l]; asm volatile(""); } return n; }
 static i64 back(char*b,i64 n){ if(!__atomic_load_n(&kl,__ATOMIC_ACQUIRE))kroot_get(); if(!__atomic_load_n(&bs,__ATOMIC_ACQUIRE))base_get(); i64 r=strip(b,n,kroot,kl); if(r<0)r=strip(b,n,root,rootlen); for(int i=0;i<2&&r<0;i++)r=strip(b,n,broot[i],bl[i]); if(r<0)return n; return ns?ns_back(b,r):r; }
+// a link to a folder of the other root, made by the app: HarmonyOS must see the folder itself, as such a link seems to lead to itself (realpath: ELOOP)
+static bool lent(u64 dir,const char*p){ if(!p||pre(p,"/proc/"))return false; if(!__atomic_load_n(&bs,__ATOMIC_ACQUIRE))base_get(); if(bl[0]<=0)return false; char b[300]; i64 n=sc(N_readlinkat,dir,(u64)p,(u64)b,299); if(n<bl[0])return false; b[n]=0; return pre(b,broot[0])&&(!b[bl[0]]||b[bl[0]]=='/'); }
 static bool clean(const char*g,char*o){ int k=0; if(!g||g[0]!='/')return false; for(;*g;g++){ if(*g=='/'&&(g[1]=='/'||(!g[1]&&k)))continue; if(k>500)return false; o[k++]=*g; } if(!k)o[k++]='/'; o[k]=0; return !dotdot(o); }
 static void lock_mounts(){ for(int i=0;__atomic_exchange_n(&A->gm_l,1,__ATOMIC_ACQUIRE)&&i<2000;i++)sc(124); }
 static bool keeper(){ extern const char*prog; int l=strlen(prog); return arena_have()&&l>15&&eq(prog+l-15,"/storage_daemon"); }
@@ -59,7 +61,12 @@ static u32 myuid=~0u;
 static u32 real_uid(){ if(myuid==~0u)myuid=(u32)sc(N_getuid); return myuid; }
 struct St{ u64 dev,ino; u32 mode,nlink,uid,gid; u64 rdev; };
 // a pipe with the sticky bit is an input device: the app writes the events into it (see dev.cc); its number is in the lowest bits
-static i64 own(i64 r,u64 st){ if(r==0&&st){ St*s=(St*)st; if((s->mode&0171000)==0011000){ s->rdev=13<<8|(64+(s->mode&7)); s->mode=020660; } if(s->uid==real_uid()){ s->uid=0; s->gid=0; } } return r; }
+// To whom HarmonyOS has given a folder is kept in an attribute of it. Without that, installs finds the folders of all apps to be root's at every start and gives them away again, one by one.
+static const char OWNER[]="user.droidmony.owner";
+struct Of{ int fd; const char*p; char b[600]; Of(u64 dir,const char*q):fd(-1),p(q){ if(!q||!*q){ fd=(int)dir; p=0; } else if(*q!='/'&&(int)dir!=-100){ char t[12]; int k=0,n=strlen(q); if(n>560){ p=0; return; } memcpy(b,"/proc/self/fd/",14); char*w=b+14; u32 v=(u32)dir; do t[k++]='0'+v%10; while(v/=10); while(k)*w++=t[--k]; *w++='/'; memcpy(w,q,n+1); p=b; } } };
+static bool owner(const Of&o,u32*v){ return (o.p?sc(8,(u64)o.p,(u64)OWNER,(u64)v,8):o.fd>=0?sc(10,o.fd,(u64)OWNER,(u64)v,8):-1)==8; }
+static void give(const Of&o,u64 st,u32 uid,u32 gid){ St*s=(St*)st; if((s->mode&0170000)!=0040000||s->uid!=real_uid())return; u32 v[2]={0,0}; bool had=owner(o,v); u32 w[2]={uid==~0u?v[0]:uid,gid==~0u?v[1]:gid}; if(w[0]==v[0]&&w[1]==v[1]&&(had||!(w[0]|w[1])))return; o.p?sc(5,(u64)o.p,(u64)OWNER,(u64)w,8,0):sc(7,o.fd,(u64)OWNER,(u64)w,8,0); }
+static i64 own(i64 r,u64 st,const Of&o){ if(r==0&&st){ St*s=(St*)st; if((s->mode&0171000)==0011000){ s->rdev=13<<8|(64+(s->mode&7)); s->mode=020660; } if(s->uid==real_uid()){ u32 v[2]; const bool k=(s->mode&0170000)==0040000&&owner(o,v); s->uid=k?v[0]:0; s->gid=k?v[1]:0; } } return r; }
 // ---- sockets ---- Android lets an app make no socket files outside its own folder and names may be only 108 long: a path becomes a name
 // without a file ("abstract"), and an ordinary file stands where the socket would be, for chmod, access and unlink.
 struct Sun{ u16 fam; char p[108]; };
@@ -96,6 +103,12 @@ static bool passcred;
 // An app's "/" is only a table (see "mounts"): its working directory is the nearly empty folder below it. So a name without a leading slash is looked up from the
 // directory's name in that tree, not by the kernel: the UI framework loads the material of its glass as "system/lib64/libhdsmaterialimpl.z.so".
 static i64 go(u64*x);
+// madvise(MADV_DONTNEED) for the last pages of a library: Android kernels with "page size compat" from before autumn 2025 look up which file the call comes from, in 64 bytes, and
+// read the error as a name if its path is longer. Every path in a container is, and the whole phone restarts. So these calls come from a page that belongs to no file (whole pages of
+// .bss do not); there the kernel stops looking. It lies between RT_BASE and RT_END, where the filter lets calls through.
+alignas(16384) static u32 lone[4096]; static bool lone_ok;
+void lone_page(){ lone[0]=0xd2801d28; lone[1]=0xd4000001; lone[2]=0xd65f03c0; asm volatile("dc cvau,%0; dsb ish; ic ivau,%0; dsb ish; isb"::"r"(lone):"memory"); lone_ok=!sc(N_mprotect,(u64)lone,sizeof lone,5); if(!lone_ok)say("msh: no page of its own for madvise\n"); }  // mov x8,#233; svc #0; ret
+static i64 advise(u64 at,u64 n,u64 what){ if(lone_ok)return ((i64(*)(u64,u64,u64))lone)(at,n,what); return what==4||what==24?-EINVAL:sc(233,at,n,what); }
 static bool from_cwd(u64*x,i64&r){ long nr=x[8]; int i; if(!ns||!ns->rl)return false; switch(nr){ case 43: case 45: case 49: i=0; break; case 33: case 34: case 35: case 48: case 53: case 56: case 78: case 79: case 88: case 291: case 437: case 439: i=1; if((int)x[0]!=-100)return false; break; default: return false; }
   const char*g=(const char*)x[i]; if(!g||!g[0]||g[0]=='/')return false; char c[1100]; i64 n=sc(17,(u64)c,500); if(n<=1||c[0]!='/')return false; n=back(c,n-1); int l=strlen(g); if(n+l+2>(i64)sizeof c||l>500)return false; if(c[n-1]!='/')c[n++]='/'; memcpy(c+n,g,l+1); u64 y[9]; for(int k=0;k<9;k++)y[k]=x[k]; y[i]=(u64)c; r=go(y); return true; }
 static bool profile_path(const char*g){ return pre(g,"/data/service/el1/public/profiles")&&(!g[33]||g[33]=='/'); }
@@ -108,11 +121,16 @@ static u64 profile_mode(i64 dirfd,const char*p,const char*orig,u64 m,bool must_b
   if(must_be_dir){ u8 sb[128]; if(sc(79,dirfd,(u64)p,(u64)sb,0x100)||(((St*)sb)->mode&0170000)!=0040000)return m; }
   return m|0700;
 }
+// StorageTotalStatusService adds the sizes of /data and /. A shared filesystem contributes only once.
+static bool shares_data(const char*dir){
+  Path data; u64 a[16],b[16]; // arm64 struct stat starts with st_dev
+  return !tr("/data",data)&&!sc(79,-100,(u64)dir,(u64)a,0)&&!sc(79,-100,(u64)data.p,(u64)b,0)&&a[0]==b[0];
+}
 static i64 go(u64*x){ long nr=x[8]; if(i64 r;from_cwd(x,r))return r; switch(nr){
   case 5: case 6: case 8: case 9: case 11: case 12: case 14: case 15:{ P(0); if(pre((const char*)x[1],"security."))return label(nr,(u64)p0.p,x);  return sc(nr,(u64)p0.p,x[1],x[2],x[3],x[4]); }
   case 7: case 10: return x[1]&&pre((const char*)x[1],"security.")?label(nr,x[0],x):sc(nr,x[0],x[1],x[2],x[3],x[4]);
   case 17:{ i64 r=sc(17,x[0],x[1]); if(r<=0)return r; r=back((char*)x[0],r-1); ((char*)x[0])[r]=0; return r+1; }
-  case 29:{ i64 r; if(net_ioctl((u32)x[1],x[2],r))return r; if(dev_ioctl(x[0],(u32)x[1],x[2],r))return r; r=sc(29,x[0],x[1],x[2]); return r==-25&&dev_yes(x[0])?0:r; }
+  case 29:{ i64 r; if(net_ioctl((u32)x[1],x[2],r))return r; if(dev_ioctl(x[0],(u32)x[1],x[2],r))return r; r=sc(29,x[0],x[1],x[2]); return (r==-25||r==-13)&&dev_yes(x[0])?0:r; }
   case 27:{ P(1); return sc(27,x[0],(u64)p1.p,x[2]); }
   case 33:{ P(1); i64 r=sc(33,x[0],(u64)p1.p,x[2],x[3]); const u64 k=(x[2]>>12)&15; if((r!=-13&&r!=-1)||(k!=1&&k!=12))return r; i64 f=sc(N_openat,x[0],(u64)p1.p,0301|02000000,0600); if(f>=0)sc(N_close,f); return f<0?f:0; }
   case 53:{ Path p1; if(int e=tr((const char*)x[1],p1,true))return e; u64 m=profile_mode((i64)x[0],p1.p,(const char*)x[1],x[2],true); return sc(53,x[0],(u64)p1.p,m); } case 34: case 35:{ P(1); u64 m=nr==34?profile_mode((i64)x[0],p1.p,(const char*)x[1],x[2],false):x[2]; i64 r=sc(nr,x[0],(u64)p1.p,m); return pre(p1.p,root)&&pre(p1.p+rootlen,"/dev/")?group(nr,p1.p,m,r):r; } case 48:{ P(1); return sc(48,x[0],(u64)p1.p,x[2]); }
@@ -120,21 +138,39 @@ static i64 go(u64*x){ long nr=x[8]; if(i64 r;from_cwd(x,r))return r; switch(nr){
   case 439:{ P(1); i64 r=sc(nr,x[0],(u64)p1.p,x[2],x[3]); if(r!=-ENOSYS||(x[2]&~7ul)||(x[3]&~0x1300ul))return r; if(x[3]&0x1000&&p1.p&&!p1.p[0])return r;
     if(x[3]&0x100){ u8 sb[128]; if(i64 e=sc(79,x[0],(u64)p1.p,(u64)sb,0x100))return e; if(!x[2]||(((St*)sb)->mode&0170000)==0120000)return 0; } return sc(48,x[0],(u64)p1.p,x[2]); }
   case 85:{ u64 c=x[0]; if(c==8||c>11)c=0; else if(c==9)c=7; if(x[0]>9)say("msh: clock %d\n",x[0]); return sc(85,c,x[1]); } // clocks that wake the phone from sleep: Android gives them only to the system, so they run without waking
-  case 88: case 291:{ P(1); i64 r=sc(nr,x[0],(u64)p1.p,x[2],x[3],x[4]); if(nr==291&&!r)((u64*)x[4])[7]|=0x100000; return r; } // the file system says it can seal files (see dev_ioctl)
-  case 54:{ P(1); return sc(N_faccessat,x[0],(u64)p1.p,0); } case 55: return 0; case 52:{ u64 m=x[1]; if((m&0700)!=0700){ u8 sb[128]; if(!sc(N_fstat,x[0],(u64)sb)&&(((St*)sb)->mode&0170000)==0040000&&fd_is_profile(x[0]))m|=0700; } return sc(52,x[0],m); }
+  case 88: case 291:{ P(1); i64 r=sc(nr,x[0],(u64)p1.p,x[2],x[3],x[4]); if(nr==291&&!r&&x[2]&0x100&&(((u16*)x[4])[14]&0170000)==0120000&&lent(x[0],p1.p))r=sc(nr,x[0],(u64)p1.p,x[2]&~0x100ul,x[3],x[4]); if(nr==291&&!r)((u64*)x[4])[7]|=0x100000; return r; } // the file system says it can seal files (see dev_ioctl)
+  case 54:{ P(1); i64 r=sc(N_faccessat,x[0],(u64)p1.p,0); u8 sb[128]; if(!r&&!sc(79,x[0],(u64)p1.p,(u64)sb,x[4]&0x1100))give(Of(x[0],p1.p),(u64)sb,(u32)x[2],(u32)x[3]); return r; } case 55:{ u8 sb[128]; if(!sc(N_fstat,x[0],(u64)sb))give(Of(x[0],0),(u64)sb,(u32)x[1],(u32)x[2]); return 0; } case 52:{ u64 m=x[1]; if((m&0700)!=0700){ u8 sb[128]; if(!sc(N_fstat,x[0],(u64)sb)&&(((St*)sb)->mode&0170000)==0040000&&fd_is_profile(x[0]))m|=0700; } return sc(52,x[0],m); }
   case 36:{ P(0); P(2); return sc(36,(u64)p0.p,x[1],(u64)p2.p); }
   case 37: case 38: case 276:{ P(1); P(3); return sc(nr,x[0],(u64)p1.p,x[2],(u64)p3.p,x[4]); }
   case 39: if(keeper()){ char d[512]; if(clean((char*)x[0],d)){ lock_mounts(); g_del(&A->gm,d); __atomic_store_n(&A->gm_l,0,__ATOMIC_RELEASE); } return 0; } return umount((char*)x[0]); case 40: return keeper()?g_mount((char*)x[0],(char*)x[1],(char*)x[2],x[3],(char*)x[4]):mount((char*)x[0],(char*)x[1],(char*)x[2],x[3]); case 41: return pivot((char*)x[0]); case 51: case 97: case 268: case 161: case 162: return 0;
-  case 43: if(x[0]&&eq((char*)x[0],"/sys/fs/selinux")&&arena_have()){ memset((void*)x[1],0,120); *(u64*)x[1]=0xf97cff8c; ((u64*)x[1])[1]=4096; return 0; } [[fallthrough]]; case 45: case 49:{ P(0); return sc(nr,(u64)p0.p,x[1]); }
+  case 43:{ // statfs
+    if(x[0]&&eq((char*)x[0],"/sys/fs/selinux")&&arena_have()){ memset((void*)x[1],0,120); *(u64*)x[1]=0xf97cff8c; ((u64*)x[1])[1]=4096; return 0; }
+    P(0); i64 r=sc(nr,(u64)p0.p,x[1]);
+    extern bool storage_manager;
+    if(!r&&storage_manager&&eq((const char*)x[0],"/")&&shares_data(p0.p)){
+      struct Fs{ u64 type,bsize,blocks,bfree,bavail; };
+      Fs*fs=(Fs*)x[1]; fs->blocks=fs->bfree=fs->bavail=0;
+    }
+    return r; }
+  case 45: case 49:{ P(0); return sc(nr,(u64)p0.p,x[1]); }
   case 202: return sc(242,x[0],x[1],x[2],0); // accept: apps may only use accept4
+  // All files belong to the Android app. There is no per-guest-uid accounting on
+  // userdata. Like a mount without quotas, report no usage or limits for this uid.
+  // Otherwise GetUserStorageStats aborts before returning even the volume size.
+  case 60:{ // quotactl
+    if((u32)x[0]!=0x80000700u||!runs("/storage_daemon"))break; // QCMD(Q_GETQUOTA, USRQUOTA)
+    if(!x[1]||!x[3])return -EFAULT;
+    if(!eq((const char*)x[1],"/dev/block/by-name/userdata"))break;
+    struct Quota{ u64 limits_and_usage[8]; u32 valid,pad; };
+    memset((void*)x[3],0,sizeof(Quota)); return 0; }
   case 56:{ const char*g=(const char*)x[1]; if(ns&&ns->rl&&ids.e>=10000&&g&&g[0]=='/'&&!g[1]&&!(x[2]&010000000))return -13; /* an app may pass through its root directory but not list it; the UI framework tells by this whether its files are unpacked */
     if(g&&(pre(g,"/dev/")||pre(g,"/sys/fs/selinux/")||pre(g,"/proc/"))){ i64 r=dev_open(g,(int)x[2]); if(r!=-ENOENT)return r; } Path p1; if(int e=tr(g,p1,(x[2]&3)!=0))return e; return sc(56,x[0],(u64)p1.p,x[2],x[3]); }
   case 437:{ P(1); return sc(437,x[0],(u64)p1.p,x[2],x[3]); }
-  case 78:{ const char*g=(const char*)x[1]; if(eq(g,"/proc/self/exe")){ extern const char*prog; u64 l=strlen(prog); if(l>x[3])l=x[3]; memcpy((void*)x[2],prog,l); return l; } P(1); i64 r=sc(78,x[0],(u64)p1.p,x[2],x[3]); return r>0?back((char*)x[2],r):r; }
-  case 79:{ P(1); return own(sc(79,x[0],(u64)p1.p,x[2],x[3]),x[2]); } case 80:{ i64 r=own(sc(80,x[0],x[1]),x[1]); St*s=(St*)x[1]; if(!r&&s&&((!s->nlink&&(s->mode&0170000)==0100000)||!(s->mode&0170000))){ char l[48]="/proc/self/fd/",t[24]; char*w=l+14; int k=0; u64 v=x[0]; do t[k++]='0'+v%10; while(v/=10); while(k)*w++=t[--k]; *w=0; char g[32]; i64 n=sc(78,-100,(u64)l,(u64)g,31); g[n>0?n:0]=0; if((s->mode&0170000)==0100000&&pre(g,"/memfd:ashmem")){ s->mode=020666; s->rdev=10<<8|58; } else if(!(s->mode&0170000)&&eq(g,"anon_inode:sync_file")){ s->mode|=0020000; } } return r; } // libutils wants /dev/ashmem as a device; Flutter OHOS checks S_ISCHR on anon_inode:sync_file
-  case 72: case 73: case 22: case 133: case 137:{ int i=nr==133?0:nr==137?0:nr==72?5:nr==73?3:4; if(nr==72){ u64*q=(u64*)x[5]; if(!q||!q[0])return sc(72,x[0],x[1],x[2],x[3],x[4],x[5]); u64 m=*(u64*)q[0]&~(1ul<<30); u64 n[2]={(u64)&m,q[1]}; return sc(72,x[0],x[1],x[2],x[3],x[4],(u64)n); } if(!x[i])return sc(nr,x[0],x[1],x[2],x[3],x[4],x[5]); u64 m=*(u64*)x[i]&~(nr==137?0ul:1ul<<30); u64 y[6]={x[0],x[1],x[2],x[3],x[4],x[5]}; y[i]=(u64)&m; return sc(nr,y[0],y[1],y[2],y[3],y[4],y[5]); }
-  case 134:{ if(x[0]==31){ if(x[2])memset((void*)x[2],0,32); return 0; } if(!x[1])return sc(134,x[0],0,x[2],x[3]); u64 a[4]; memcpy(a,(void*)x[1],32); a[3]&=~(1ul<<30); return sc(134,x[0],(u64)a,x[2],x[3]); }
-  case 135:{ if(!x[1])return sc(135,x[0],0,x[2],x[3]); u64 m=*(u64*)x[1]; if(x[0]!=1)m&=~(1ul<<30); return sc(135,x[0],(u64)&m,x[2],x[3]); }
+  case 78:{ const char*g=(const char*)x[1]; if(eq(g,"/proc/self/exe")){ extern const char*prog; u64 l=strlen(prog); if(l>x[3])l=x[3]; memcpy((void*)x[2],prog,l); return l; } P(1); if(lent(x[0],p1.p))return -EINVAL; i64 r=sc(78,x[0],(u64)p1.p,x[2],x[3]); return r>0?back((char*)x[2],r):r; }
+  case 79:{ P(1); i64 r=sc(79,x[0],(u64)p1.p,x[2],x[3]); if(!r&&x[3]&0x100&&(((St*)x[2])->mode&0170000)==0120000&&lent(x[0],p1.p))r=sc(79,x[0],(u64)p1.p,x[2],x[3]&~0x100ul); return own(r,x[2],Of(x[0],p1.p)); } case 80:{ i64 r=own(sc(80,x[0],x[1]),x[1],Of(x[0],0)); St*s=(St*)x[1]; if(!r&&s&&((!s->nlink&&(s->mode&0170000)==0100000)||!(s->mode&0170000))){ char l[48]="/proc/self/fd/",t[24]; char*w=l+14; int k=0; u64 v=x[0]; do t[k++]='0'+v%10; while(v/=10); while(k)*w++=t[--k]; *w=0; char g[32]; i64 n=sc(78,-100,(u64)l,(u64)g,31); g[n>0?n:0]=0; if((s->mode&0170000)==0100000&&pre(g,"/memfd:ashmem")){ s->mode=020666; s->rdev=10<<8|58; } else if(!(s->mode&0170000)&&eq(g,"anon_inode:sync_file")){ s->mode|=0020000; } } return r; } // libutils wants /dev/ashmem as a device; Flutter OHOS checks S_ISCHR on anon_inode:sync_file
+  case 72: case 73: case 22: case 133: case 137:{ const u64 keep=(1ul<<30)|(pac_trap?(1ul<<3):0ul); int i=nr==133?0:nr==137?0:nr==72?5:nr==73?3:4; if(nr==72){ u64*q=(u64*)x[5]; if(!q||!q[0])return sc(72,x[0],x[1],x[2],x[3],x[4],x[5]); u64 m=*(u64*)q[0]&~keep; u64 n[2]={(u64)&m,q[1]}; return sc(72,x[0],x[1],x[2],x[3],x[4],(u64)n); } if(!x[i])return sc(nr,x[0],x[1],x[2],x[3],x[4],x[5]); u64 m=*(u64*)x[i]&~(nr==137?0ul:keep); u64 y[6]={x[0],x[1],x[2],x[3],x[4],x[5]}; y[i]=(u64)&m; return sc(nr,y[0],y[1],y[2],y[3],y[4],y[5]); }
+  case 134:{ const u64 keep=(1ul<<30)|(pac_trap?(1ul<<3):0ul); if(x[0]==31||(pac_trap&&x[0]==4)){ if(x[2])memset((void*)x[2],0,32); return 0; } if(!x[1])return sc(134,x[0],0,x[2],x[3]); u64 a[4]; memcpy(a,(void*)x[1],32); a[3]&=~keep; return sc(134,x[0],(u64)a,x[2],x[3]); }
+  case 135:{ const u64 keep=(1ul<<30)|(pac_trap?(1ul<<3):0ul); if(!x[1])return sc(135,x[0],0,x[2],x[3]); u64 m=*(u64*)x[1]; if(x[0]!=1)m&=~keep; return sc(135,x[0],(u64)&m,x[2],x[3]); }
   case 90:{ if(x[1]){ u32*d=(u32*)x[1]; bool r=ids.e==0; for(int i=0;i<2;i++){ d[i*3]=r?~0u:0; d[i*3+1]=r?~0u:0; d[i*3+2]=0; } } else *(u32*)x[0]=0x20080522; return 0; } case 91: return 0;
   case 170: return x[0]?-EPERM:0; // the zone the kernel is told is for nobody here, but HarmonyOS takes its own only if that worked; the clock itself is Android's
   case 140:{ i64 r=rank(x[0],x[1],(i32)x[2]); return r==-EPERM||r==-13?0:r; } case 119: return real_time(x[0],(u32)x[1],sc(119,x[0],x[1],x[2])); case 103: case 118:{ i64 r=sc(nr,x[0],x[1],x[2]); return r==-EPERM||r==-13?0:r; } case 142: say("msh: %d asks for a restart (%x)\n",(u64)mypid(),x[2]); if(arena_have()&&A->init_pid){ if(A->init_pid==mypid())sc(N_exit_group,(u32)x[2]==0x4321fedc?43:42); sc(129,A->init_pid,9); } return 0; // the end of init is the app's sign to start again
@@ -152,12 +188,13 @@ static i64 go(u64*x){ long nr=x[8]; if(i64 r;from_cwd(x,r))return r; switch(nr){
   case 160:{ i64 r=sc(160,x[0]); char*u=(char*)x[0]; if(!r)memcpy(u+130,"5.10.0",7); return r; }
   // A program's own seccomp filter is accepted but not installed: it would judge this runtime's calls instead of the program's. Asking without a filter must fail like
   // Linux does (EFAULT = "available"); ArkWeb's page process ends itself at once when the sandbox looks unavailable.
-  case 167:{ int o=(int)x[0]; if(o==22)return x[1]==2&&!x[2]?-14:0; if(o==38)return 0; if(o==23||o==24||o==47||o==28||o==8||o==35)return o==23?1:0; if(o==27)return 0; return sc(167,x[0],x[1],x[2],x[3],x[4]); } case 277: return x[0]==1&&!x[2]?-14:0;
+  case 167:{ int o=(int)x[0]; if(o==22)return x[1]==2&&!x[2]?-14:0; if(o==38||o==54||o==60)return 0; if(o==23||o==24||o==47||o==28||o==8||o==35)return o==23?1:0; if(o==27)return 0; return sc(167,x[0],x[1],x[2],x[3],x[4]); } case 277: return x[0]==1&&!x[2]?-14:0;
   // Android does not let an app listen to the kernel's network news (netlink groups): the socket stays silent instead, questions asked on it are still answered
   case 200:{ i64 q; if(net_bind(x,false,q))return q; q=with_sun(nr,x,1,2); if(q==-13||q==-1){ int dom=0; u32 l=4; if(!sc(209,x[0],1,39,(u64)&dom,(u64)&l)&&dom==16)return 0; } return q; } case 203:{ i64 r; if(net_bind(x,true,r))return r; return with_sun(nr,x,1,2); } case 206:{ i64 r; if(net_send(x,r))return r; } return x[4]?with_sun(nr,x,4,5):sc(206,x[0],x[1],x[2],x[3],0,0);
   case 204: case 205:{ i64 r=sc(nr,x[0],x[1],x[2]); if(!r&&x[1]){ unsun(x[1],(u32*)x[2]); net_name(x[1],(u32*)x[2],nr==204); } return r; }
   case 211:{ i64 z; if(net_sendmsg(x,z))return z; u64 h[7]; memcpy(h,(void*)x[1],56); if(!h[0])return sc(211,x[0],x[1],x[2]); Sun o; char g[110]; u64 len=(u32)h[1]; h[0]=sun(h[0],len,o,g); h[1]=len; return sc(211,x[0],(u64)h,x[2]); }
   case 221: return do_exec((const char*)x[0],(char**)x[1],(char**)x[2]); case 280: return net_bpf((int)x[0],(u32*)x[1],x[2]); case 281: return -ENOSYS;
+  case 233: return advise(x[0],x[1],x[2]);
   case 222:{ bool m; i64 r=binder_mmap(x,m); if(m)return r; } return sc(222,x[0],x[1],x[2]&7,x[3]&~0x1040ul,x[4],x[5]);
   } return sc(nr,x[0],x[1],x[2],x[3],x[4],x[5]); }
 extern "C" i64 rt_sys(u64*x){ if(!trace)return go(x); u64 a=x[0],b=x[1],c=x[2],nr=x[8]; i64 r=go(x); bool p0=nr==221||nr==49||nr==43,p1=nr==56||nr==79||nr==48||nr==439||nr==78||nr==291||nr==34||nr==35; say("[%d] %s/%d(%x%s%s, %x%s%s, %x) = %d\n",sc(N_gettid),name(nr),nr,a,p0?" ":"",p0?(char*)a:"",b,p1?" ":"",p1?(char*)b:"",c,r); return r; }

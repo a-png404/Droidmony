@@ -9,7 +9,7 @@
 #include <sys/ioctl.h>
 #include <time.h>
 #include <unistd.h>
-#include "audio_vdi/audio_types_vdi.h"
+#include "voice.h"
 #include "audio_vdi/iaudio_manager_vdi.h"
 #include "audio_vdi/iaudio_adapter_vdi.h"
 #include "audio_vdi/iaudio_render_vdi.h"
@@ -64,7 +64,15 @@ static bool adapter_mute;
 static i32 pace(Capture*s,u32 n);
 static i32 hear(Capture*s,void*f,u32 n){ if(!R->run)return FAIL; if(!f||adapter_mute||!R->mic.take(R->at,(u8*)f,n)){ if(f)memset(f,0,n); return pace(s,n); } if(R->mute)memset(f,0,n); R->frames+=n/(R->at.channelCount*bytes_of(R->at.format)); return OK; }
 static i32 pace(Capture*s,u32 n){ if(!R->run)return FAIL; u32 c=n/(R->at.channelCount*bytes_of(R->at.format)); i64 t=ns(); if(R->clock<t-200000000)R->clock=t; R->clock+=(i64)c*1000000000/R->at.sampleRate; until(R->clock); R->frames+=c; return OK; }
-static void fill(IAudioCaptureVdi*s){ s->CaptureFrame=[](auto*s,int8_t*f,u32*n,u64*done){ if(!f||!n||!done)return (i32)INVAL; *done=*n; return hear(R,f,*n); }; s->CaptureFrameEc=[](auto*s,AudioCaptureFrameInfoVdi*i){ if(!i)return (i32)INVAL; i->replyBytes=i->frame?i->frameLen:0; if(i->frameEc)memset(i->frameEc,0,i->frameEcLen); i->replyBytesEc=i->frameEc?i->frameEcLen:0; return hear(R,i->frame,i->frameLen); };
+static i32 capture(Capture*s,void*f,u32 n,bool separate){
+  if(!voiceMic(s->at))return hear(s,f,n);
+  // Five 16-bit samples per frame, but only one to read, count and pace.
+  if(n%10)return INVAL;
+  i32 result=hear(s,f,n/5);
+  if(result==OK&&f)voiceSamples((u8*)f,n/10,separate);
+  return result;
+}
+static void fill(IAudioCaptureVdi*s){ s->CaptureFrame=[](auto*s,int8_t*f,u32*n,u64*done){ if(!f||!n||!done)return (i32)INVAL; i32 r=capture(R,f,*n,false); *done=r==OK?*n:0; return r; }; s->CaptureFrameEc=[](auto*s,AudioCaptureFrameInfoVdi*i){ if(!i)return (i32)INVAL;  if(i->frameEc)memset(i->frameEc,0,i->frameEcLen); i->replyBytesEc=i->frameEc?i->frameEcLen:0; i32 r=capture(R,i->frame,i->frameLen,true); i->replyBytes=r==OK&&i->frame?i->frameLen:0; return r; };
   s->GetCapturePosition=[](auto*s,u64*f,AudioTimeStampVdi*t){ *f=R->frames; stamp(t); return (i32)OK; }; s->CheckSceneCapability=[](auto*,const AudioSceneDescriptorVdi*,bool*b){ *b=true; return (i32)OK; }; s->SelectScene=yes; s->SetMute=[](auto*s,bool b){ R->mute=b; return (i32)OK; }; s->GetMute=[](auto*s,bool*b){ *b=R->mute; return (i32)OK; }; s->SetVolume=[](auto*s,float v){ R->vol=v; return (i32)OK; }; s->GetVolume=[](auto*s,float*v){ *v=R->vol; return (i32)OK; };
   s->GetGainThreshold=[](auto*,float*a,float*b){ *a=0; *b=1; return (i32)OK; }; s->GetGain=[](auto*,float*g){ *g=1; return (i32)OK; }; s->SetGain=yes; s->GetFrameSize=[](auto*s,u64*n){ *n=(u64)R->at.sampleRate/50*R->at.channelCount*bytes_of(R->at.format); return (i32)OK; }; s->GetFrameCount=[](auto*s,u64*n){ *n=R->at.sampleRate/50; return (i32)OK; }; s->SetSampleAttributes=[](auto*s,const AudioSampleAttributesVdi*a){ if(!bytes_of(a->format))return (i32)INVAL; R->at=*a; return (i32)OK; }; s->GetSampleAttributes=[](auto*s,AudioSampleAttributesVdi*a){ *a=R->at; return (i32)OK; };
   s->GetCurrentChannelId=[](auto*,u32*c){ *c=0; return (i32)OK; }; s->SetExtraParams=yes; s->GetExtraParams=no; s->ReqMmapBuffer=no; s->GetMmapPosition=no; s->AddAudioEffect=yes; s->RemoveAudioEffect=yes; s->GetFrameBufferSize=[](auto*s,u64*n){ *n=(u64)R->at.sampleRate/50*R->at.channelCount*bytes_of(R->at.format); return (i32)OK; };

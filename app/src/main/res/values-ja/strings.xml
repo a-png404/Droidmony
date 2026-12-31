@@ -12,6 +12,7 @@
     <string name="create_a_container">コンテナを作成</string>
     <string name="done">完了</string>
     <string name="welcome_to_droidmony">Droidmonyへようこそ</string>
+    <string name="free_and_open_source_note">無料のオープンソース · %1$s</string>
     <string name="requirements">動作要件</string>
     <string name="what_it_takes_to_run">HarmonyOSを動かすために必要な条件です。</string>
     <string name="chip">チップ</string>
@@ -19,10 +20,14 @@
     <string name="needs_12_or_newer">%1$s（必要: 12以上）</string>
     <string name="kernel">カーネル</string>
     <string name="needs_4_19_or_newer">%1$s（必要: 4.19以上）</string>
+    <string name="needs_6_gb_or_more">%1$s（必要: 6 GB以上）</string>
     <string name="free_space">空き容量</string>
     <string name="needs">%1$s（必要: %2$s以上）</string>
-    <string name="only_adreno_and_mali_are_supported">HarmonyOSの画面を表示できるのは、Adreno（Snapdragon）と、Mali-G310・G610・G710以降のMali・ImmortalisのGPUだけです。</string>
+    <string name="only_adreno_and_mali_are_supported">HarmonyOSの画面を表示できるのは、Adreno（Snapdragon）、Mali-G76（Kirin 990）、およびMali-G310・G610・G710以降のMali・ImmortalisのGPUだけです。</string>
     <string name="linux_4_19_or_newer">カーネル4.19以上が必要です。</string>
+    <string name="not_enough_memory">メモリが足りません</string>
+    <string name="memory_too_low">6 GB以上のメモリが必要です。それ未満の端末では、HarmonyOSの起動中にAndroidがDroidmonyを終了してしまいます。</string>
+    <string name="memory_tight">6 GBのメモリではHarmonyOSの動作に余裕が少なく、負荷が高いとAndroidに終了されることがあります。8 GB以上をおすすめします。</string>
     <string name="creating_a_container_takes_make">コンテナの作成には%1$sの空きが必要です。先に空きを増やしてください。</string>
     <string name="lift_the_battery_limit">電池の制限を外す</string>
     <string name="android_stops_apps_to_save">Androidは節電のためにアプリを止めます。制限があると、画面を消したときや別のアプリを使っているときに、HarmonyOSも止まります。</string>
@@ -65,6 +70,13 @@
     <string name="n_2_the_switch">2. スイッチをオンにする</string>
     <string name="if_the_switch_is_not">スイッチが見つからないとき</string>
     <string name="developer_options_stay_on_switched">開発者向けオプションはオンのままにしてください。オフにすると制限が元に戻ります。adbのdevice_configだけで変更した場合は、制限を外しても「制限されています」と表示されます。</string>
+    <string name="adb_expected_output_note">成功すると末尾に false と 2147483647 が出力されます。権限エラーが出る場合は書き込みが拒否されています。機種によっては再起動が必要です。</string>
+    <string name="adb_hint_oplus">OPPO / OnePlus / realme：一時的にシステム言語を英語に切り替え、開発者向けオプションの「Disable permission monitoring」をオンにしてから実行し、完了後に元の言語へ戻してください。</string>
+    <string name="adb_hint_xiaomi">Xiaomi / Redmi / POCO：開発者向けオプションで「USBデバッグ（セキュリティ設定）」をオンにしないと、設定の書き込みが拒否されます。</string>
+    <string name="adb_hint_huawei">HUAWEI / HONOR：開発者向けオプションで「充電のみのモードでADBデバッグを許可」をオンにしないと、ADBコマンドが反映されない場合があります。</string>
+    <string name="adb_hint_vivo">vivo / iQOO：権限エラーが出る場合は、先に開発者向けオプションでUSBデバッグのセキュリティ設定をオンにしてください。</string>
+    <string name="current_setting_value">現在の設定値</string>
+    <string name="not_set">未設定</string>
     <string name="copy">コピー</string>
     <string name="with_adb_from_a_computer">パソコンからadbで変更</string>
     <string name="copy_the_command">コマンドをコピー</string>
@@ -218,6 +230,7 @@
     <string name="no_hap_inside">中にHAPがありません</string>
     <string name="packages_without_a_signature_need">未署名のHAPを入れるには、HarmonyOSを一度終了して起動し直してください</string>
     <string name="the_same_app_is_there">別の署名の同じアプリが入っています。先にアンインストールしてください。</string>
+    <string name="harmonyos_could_not_ask_huawei">このHarmonyOSは、紛失した端末としてロックされていないかをインストール前にHUAWEIへ確認します。返事がなかったため、インストールは拒否されました。</string>
     <string name="android_has_too_little_free">Androidの空き容量が足りません。200 MB以上の空きを作ってから、もう一度試してください。</string>
     <string name="a_file_the_container_needs">コンテナに必要なファイルが見つかりません。</string>
     <string name="the_files_droidmony_brings_cannot">Droidmonyに含まれる更新用のファイルを読み込めません。Droidmonyをインストールし直してください。</string>
@@ -227,6 +240,25 @@
     <string name="the_container_could_not_be">コンテナを更新できませんでした</string>
     <string name="harmonyos_was_not_started_its">HarmonyOSの起動を中止しました。アプリとデータはそのまま残っています。\n\n「もう一度試す」を押すと、更新を最初からやり直します。</string>
     <string name="making_containers">コンテナの作成</string>
+
+    <string name="download_and_save_package">パッケージをダウンロードして保存</string>
+    <string name="local_firmware_packages">ローカルファームウェアパッケージ</string>
+    <string name="local_firmware_packages_note">保存済みパッケージと中断したダウンロードを管理</string>
+    <string name="firmware_cache_folder_note">%1$s に保存されるため、再インストール後も残ります</string>
+    <string name="keep_firmware_zip">ファームウェアパッケージを保存</string>
+    <string name="keep_firmware_zip_note">中断時のバイト単位レジュームと別コンテナでの再利用に対応します</string>
+    <string name="add_firmware_folder">スキャンするフォルダを追加</string>
+    <string name="add_firmware_folder_note">Download/Droidmony などの既存フォルダへの読み取りアクセスを許可</string>
+    <string name="no_local_firmware">保存済みのファームウェアパッケージはありません</string>
+    <string name="no_local_firmware_note">ダウンロード時に「ファームウェアパッケージを保存」をオンにするか、update_full_base.zip を含むフォルダを追加してください。</string>
+    <string name="saved_firmware_list">保存済みのパッケージ</string>
+    <string name="incomplete_downloads">未完了のダウンロード（再開可能）</string>
+    <string name="resume_progress_line">%1$s / %2$s ダウンロード済み</string>
+    <string name="discard_partial_download">未完了のダウンロードを削除</string>
+    <string name="cached_firmware_found">保存済みの %1$s が見つかりました。再ダウンロードせず直接展開します。</string>
+    <string name="resume_available_notice">%1$s / %2$s ダウンロード済みです。続きから再開します。</string>
+    <string name="using_cached_package">端末のキャッシュを使用</string>
+    <string name="switch_to_stream_install">ストリーミング展開に切り替え（%1$s 節約）</string>
 
     <!-- ==== Page of a container ==== -->
 
@@ -364,6 +396,21 @@
     <string name="uninstall">アンインストールしますか？</string>
     <string name="uninstall_apps">アンインストール</string>
     <string name="refresh">更新</string>
+    <string name="preload_apps">プリインストールアプリ</string>
+    <string name="preload_apps_note">淘宝や抖音など、HUAWEI製品に最初から入っている他社製アプリを追加します</string>
+    <string name="preload_about">選んだアプリに必要な部分だけをHUAWEIのサーバーからダウンロードし、元の署名のままインストールします。</string>
+    <string name="preload_made">一覧の日付：%1$s</string>
+    <string name="preload_zip">保存済みのzipを使う</string>
+    <string name="preload_zip_note">update_full_preload_….zipを選ぶと、その中のアプリはダウンロードしません</string>
+    <string name="preload_zip_used">%1$s個のアプリを、選んだzipから読み込みます</string>
+    <string name="preload_zip_unknown">Droidmonyの一覧にないパッケージです。</string>
+    <string name="preload_add">%1$s個を追加 · %2$s</string>
+    <string name="preload_there">インストール済み</string>
+    <string name="preload_failed">インストールできなかったアプリ：%1$s</string>
+    <string name="preload_which">どのアプリを入れますか？</string>
+    <string name="preload_which_note">HUAWEI製品に最初から入っている他社製アプリです。選ばずに次へ進むこともできます。</string>
+    <string name="preload_first">HarmonyOSの最初の起動が終わると、選んだアプリをHUAWEIのサーバーからダウンロードしてインストールします。モバイルデータ通信のときは、Wi-Fiにつながるまで待ちます。</string>
+    <string name="preload_waiting">選んだアプリのうち%1$s個はまだ入っていません。HarmonyOSの起動中にWi-Fiにつながるとインストールします。</string>
     <string name="install_hap_apps">HAPをインストール</string>
     <string name="harmonyos_is_not_running">HarmonyOSが動いていません</string>
     <string name="its_own_bundle_manager_installs">アプリの導入はHarmonyOS自身の仕組みで行うので、起動が必要です。</string>
@@ -484,6 +531,10 @@
     <string name="widest">最も広く</string>
     <string name="full_screen">フルスクリーン</string>
     <string name="also_beside_the_camera">カメラ穴の部分も使います</string>
+    <string name="camera_cutout">カメラ穴</string>
+    <string name="cutout_auto">端末標準</string>
+    <string name="cutout_center">中央カメラ穴</string>
+    <string name="cutout_none">なし</string>
     <string name="glass">ガラス表現</string>
     <string name="full">完全版</string>
     <string name="less">控えめ</string>
@@ -498,6 +549,9 @@
     <string name="microphone">マイク</string>
     <string name="volume_keys_for_harmonyos">音量キーをHarmonyOSに渡す</string>
     <string name="its_volume_is_its_own">Androidの音量の範囲内で、独立した音量になります</string>
+    <string name="notifications_on_android">通知をAndroidに表示</string>
+    <string name="notifications_on_android_note">HarmonyOSの通知を、Androidの通知としても表示します</string>
+    <string name="silent_notifications">%1$s（サイレント）</string>
     <string name="time_system">時刻</string>
     <string name="time_zone">タイムゾーン</string>
     <string name="as_androids_system">Androidと同じ: %1$s</string>
@@ -554,9 +608,12 @@
     <string name="limited_harmonyos_can_stop_with">制限あり。画面を消すとHarmonyOSが止まることがあります</string>
     <string name="limited_harmonyos_can_end_halfway">制限あり。HarmonyOSが途中で終了することがあります</string>
     <string name="name_of_the_wi_fi">Wi-Fiの名前</string>
+    <string name="shizuku_not_installed">未インストール</string>
+    <string name="shizuku_not_running">未起動</string>
     <string name="all_in_androids_settings">Androidの設定で見る</string>
     <string name="about_droidmony">Droidmonyについて</string>
-    <string name="runs_harmonyos_own_programs_as">HarmonyOS本来のプログラムを、Androidアプリの普通のプロセスとして動かします。仮想マシンもAndroidのroot化も使いません。ファームウェアはHUAWEIのもので、アプリには含まれません。HUAWEIが作成・承認したアプリではありません。</string>
+    <string name="runs_harmonyos_own_programs_as">HarmonyOS本来のプログラムを、Androidアプリの普通のプロセスとして動かします。仮想マシンもAndroidのroot化も使いません。ファームウェアはHUAWEIのもので、アプリには含まれません。HUAWEIが作成・承認したアプリではありません。AGPL-3.0の無料オープンソースソフトウェアであり、公式版はGitHubで無料公開されています。</string>
+    <string name="unofficial_package">非公式パッケージ</string>
     <string name="licenses">ライセンス</string>
     <string name="go_through_the_setup_again">初回セットアップをもう一度</string>
 
@@ -648,4 +705,26 @@
 
     <string name="pip_short">PiP</string>
     <string name="picture_in_picture">ピクチャ・イン・ピクチャ</string>
+    <string name="inspecting_packages">パッケージを確認しています…</string>
+    <string name="package_signed">署名済み</string>
+    <string name="package_unsigned">未署名（端末で署名します）</string>
+    <string name="declared_permissions">要求されている権限（%1$s）</string>
+    <string name="no_permissions_requested">特別な権限は要求されていません</string>
+    <string name="grant_acl_permissions">宣言されたACL権限を付与</string>
+    <string name="grant_acl_permissions_note">オフにすると、Droidmonyで署名するとき通常権限のみ付与します。</string>
+    <string name="too_many_entries_in_app">.appアーカイブ内のパッケージが多すぎます</string>
+    <string name="send_from_browser">パソコンから送る（LAN）</string>
+    <string name="send_from_browser_note">同じWi-Fiまたはテザリング上のブラウザから .hap / .hsp / .app をアップロード</string>
+    <string name="drop_hap_or_choose">.hap / .hsp / .app をここにドロップするか、タップして選択</string>
+    <string name="open_address_in_browser">ブラウザで開く（タップでコピー）</string>
+    <string name="lan_closes_in">%1$s 後に自動で閉じます</string>
+    <string name="no_lan_address">Wi-FiまたはテザリングのIPv4が見つかりません。Wi-Fiに接続するかテザリングを有効にするか、adb forwardで127.0.0.1を使用してください。</string>
+    <string name="uploading_package">%1$s を受信しています…</string>
+    <string name="received_packages">受信済み（%1$s）</string>
+    <string name="lan_url_copied">アドレスをコピーしました</string>
+    <string name="droidmony_in_harmonyos">Droidmony Tools</string>
+    <string name="droidmony_in_harmonyos_note">HarmonyOSの中から、パッケージのインストールやシステムファイルの変更ができます。タップでダウンロード（%1$s）してインストールします</string>
+    <string name="droidmony_in_harmonyos_there">インストール済み。タップで開きます</string>
+    <string name="this_name_is_reserved">%1$sはDroidmony自身のアプリの名前です</string>
+    <string name="there_is_already_one">同じ名前のものがすでにあります</string>
 </resources>

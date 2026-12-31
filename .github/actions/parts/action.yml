@@ -14,7 +14,7 @@ runs:
       shell: bash
       run: |
         sudo apt-get update -q > /dev/null
-        sudo apt-get install -yq --no-install-recommends clang lld llvm bison flex glslang-tools python3-venv patch libarchive-tools pkg-config llvm-18-dev libclang-18-dev libclang-cpp18-dev clang-18 libclc-18-dev libllvmspirvlib-18-dev llvm-spirv-18 spirv-tools libelf-dev zlib1g-dev libdrm-dev > /dev/null
+        sudo apt-get install -yq --no-install-recommends clang lld llvm bison flex glslang-tools python3-venv patch libarchive-tools xz-utils pkg-config llvm-18-dev libclang-18-dev libclang-cpp18-dev clang-18 libclc-18-dev libllvmspirvlib-18-dev llvm-spirv-18 spirv-tools libelf-dev zlib1g-dev libdrm-dev > /dev/null
         python3 -m venv "$RUNNER_TEMP/py"
         "$RUNNER_TEMP/py/bin/pip" install -q -r drivers/mesa/requirements.txt
         echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
@@ -47,7 +47,13 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: build/vulkan.mali.so
-        key: mali-${{ runner.os }}-${{ hashFiles('drivers/mali/**', 'drivers/mesa/cross.sh', 'drivers/mesa/*.cc', 'drivers/mesa/mesa.patch', 'tools/sysroot.sh') }}
+        key: mali-${{ runner.os }}-${{ hashFiles('drivers/mali/mali.sh', 'drivers/mali/mali.patch', 'drivers/mali/libc.c', 'drivers/mesa/cross.sh', 'drivers/mesa/*.cc', 'drivers/mesa/mesa.patch', 'tools/sysroot.sh') }}
+    - name: Kept driver for Mali JM
+      if: inputs.cache != 'no'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/vulkan.mali.jm.so
+        key: mali-jm-${{ runner.os }}-${{ hashFiles('drivers/mali/kirin.sh', 'drivers/mali/kirin990.patch', 'drivers/mali/libc.c', 'drivers/mesa/cross.sh', 'drivers/mesa/*.cc', 'tools/sysroot.sh') }}
     - name: Headers
       shell: bash
       run: "[ -e build/sysroot/include ] || sh tools/sysroot.sh"
@@ -69,7 +75,17 @@ runs:
         C=$(sed -n 's/.*COMMIT=\([0-9a-f]\{40\}\).*/\1/p' drivers/mesa/mesa.sh); M=$RUNNER_TEMP/mesa; git init -q "$M"
         for i in 1 2 3; do git -C "$M" fetch -q --depth 1 https://gitlab.freedesktop.org/mesa/mesa.git "$C" && break; sleep 20; done
         MESA=$M sh drivers/mesa/mesa.sh
+        rm -rf "$M" build/mesa
     - name: Driver for Mali
       if: ${{ !cancelled() }}
       shell: bash
-      run: "[ -e build/vulkan.mali.so ] || sh drivers/mali/mali.sh"
+      run: |
+        if [ ! -e build/vulkan.mali.so ]; then
+          sh drivers/mali/mali.sh
+          rm -rf build/mali/mesa build/mali/host build/mali/out build/mali/drmout build/mali/kbase
+        fi
+        if [ ! -e build/vulkan.mali.jm.so ]; then
+          sh drivers/mali/kirin.sh
+          rm -rf build/mali-kirin
+        fi
+        rm -rf build/mali

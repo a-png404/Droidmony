@@ -29,7 +29,7 @@ object Store {
 
     /** HarmonyOS' screen as it was when it was last seen (Main.java). */
     @JvmStatic fun picture(c: Context, id: String) = File(c.filesDir, "devices/$id.jpg")
-    /** The firmware a container runs: "7.0.0.107 SP8". */
+    /** The firmware a container runs: "7.0.0.130 SP6". */
     fun version(c: Context, d: Device): String = d.conf[Fleet.VERSION].ifEmpty { versions.getOrPut(d.id) { Regex("const\\.ohos\\.fullname\\s*=\\s*OpenHarmony-([0-9.]+)").find(read(File(root(c, d.id), "system/etc/param/ohos.para")))?.groupValues?.get(1) ?: "" } }
     private val versions = java.util.concurrent.ConcurrentHashMap<String, String>()
 
@@ -62,14 +62,16 @@ val o = Firmware.offers.first { it.kind == kind }; write(confFile(c, id), Fleet.
     /** Tells the runtime's process that somebody looks: it measures only then. */
     fun watch(c: Context, id: String) { val f = File(folder(c, id), "run/watch"); if (!f.setLastModified(System.currentTimeMillis())) try { f.writeText("") } catch (e: IOException) { } }
 
-    /** The programs of HarmonyOS that run, by device: they belong to this app, call themselves "msh", and have their root folder as first word. */
+    /** The programs of HarmonyOS that run, by device: they belong to this app, and their root folder is among the words of their command line (Fleet.owner). */
     fun running(): Map<String, Int> {
         val n = HashMap<String, Int>()
-        for (p in File("/proc").list() ?: return n) { if (!p[0].isDigit()) continue; val w = try { File("/proc/$p/cmdline").readText() } catch (e: IOException) { continue }; if (!w.startsWith("msh\u0000")) continue; val id = w.split('\u0000').getOrNull(1)?.removeSuffix("/root")?.substringAfterLast('/') ?: continue; n[id] = (n[id] ?: 0) + 1 }
+        for (p in File("/proc").list() ?: return n) { if (!p[0].isDigit()) continue; val w = try { File("/proc/$p/cmdline").readText() } catch (e: IOException) { continue }; val id = Fleet.owner(w) ?: continue; n[id] = (n[id] ?: 0) + 1 }
         return n
     }
-    /** Ends what runs of one device, at once. */
-    fun kill(id: String) { for (p in File("/proc").list() ?: return) { if (!p[0].isDigit()) continue; val w = try { File("/proc/$p/cmdline").readText() } catch (e: IOException) { continue }; if (w.startsWith("msh\u0000") && w.split('\u0000').getOrNull(1)?.endsWith("/$id/root") == true) android.os.Process.killProcess(p.toInt()) } }
+    /** Ends what runs of one device, at once: the programs inside HarmonyOS and the runtime's own helper and init. */
+    @JvmStatic fun kill(id: String) { for (p in File("/proc").list() ?: return) { if (!p[0].isDigit()) continue; val w = try { File("/proc/$p/cmdline").readText() } catch (e: IOException) { continue }; if (Fleet.runtimeRoot(w)?.endsWith("/$id/root") == true) android.os.Process.killProcess(p.toInt()) } }
+    /** Ends what still runs of one device and waits for it to be gone, so that no program of an earlier start is still there. */
+    @JvmStatic fun sweep(id: String) { for (i in 0 until 20) { kill(id); if (!running().containsKey(id)) return; Thread.sleep(50) } }
 
     // ---- commands inside a running HarmonyOS ----
     fun runtime(c: Context) = c.applicationInfo.nativeLibraryDir + "/libmsh.so"

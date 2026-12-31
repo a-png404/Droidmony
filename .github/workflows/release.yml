@@ -30,13 +30,6 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           WHO: ${{ github.triggering_actor }}
         run: sh tools/release.sh "$GITHUB_REF_NAME"
-      - name: Is the key there?
-        if: github.ref_type == 'tag'
-        env:
-          KEY: ${{ secrets.DROIDMONY_KEY != '' }}
-          PASS: ${{ secrets.DROIDMONY_KEY_PASS != '' }}
-        run: |
-          [ "$KEY $PASS" = "true true" ] || { echo "::error::the secrets DROIDMONY_KEY and DROIDMONY_KEY_PASS are missing: sh tools/secrets.sh"; exit 1; }
   build:
     needs: version
     uses: ./.github/workflows/build.yml
@@ -54,6 +47,12 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - name: Is the key there? # it belongs to the environment, so no other job can look
+        env:
+          KEY: ${{ secrets.DROIDMONY_KEY != '' }}
+          PASS: ${{ secrets.DROIDMONY_KEY_PASS != '' }}
+        run: |
+          [ "$KEY $PASS" = "true true" ] || { echo "::error::the environment release has no DROIDMONY_KEY and DROIDMONY_KEY_PASS: sh tools/secrets.sh, then run this job again"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

@@ -2,7 +2,7 @@
 
 **A release**
 
-1. Raise `versionName` and `versionCode` in `app/build.gradle.kts`, and write what is new into `docs/notes/VERSION.md`, in all three languages.
+1. Raise `versionName` in `app/build.gradle.kts` (`versionCode` follows the commit count automatically), and write what is new into `docs/notes/VERSION.md`, in all three languages.
 2. If containers are built differently, look whether `Upgrade.kt` has its step, and try the upgrade of an old container.
 3. Make a draft of the release on GitHub (Releases › Draft a new release, tag `v0.1.0`, **Save draft**) with the text for its page: the English and the Chinese part, then the contributors and thanks. Do not publish it by hand, or it has no APK.
 4. Get it onto `main`, wait for the build, then `git tag v0.1.0 && sh tools/release.sh v0.1.0 && git push origin v0.1.0`.
@@ -15,8 +15,9 @@
 - The tag is the same as `versionName`, and its commit is in `main`.
 - `versionCode` is larger than in every earlier release, or Android would refuse the update.
 - `docs/notes/VERSION.md` exists and has the form below, and this version is not published yet.
+- `tools/inside.zip`, Droidmony Tools, is made from `harmony/` as it is (see [building.md](building.md)).
 - There is a draft of the release, and the app can show its text. `tools/release.sh` looks for it on the computer; on GitHub the job that publishes does, before it signs.
-- The key is stored on GitHub, and the owner's approval is required (environment `release`).
+- The owner's approval is required (environment `release`). Whether the key is stored there is looked at after the approval, by the job that signs.
 
 Started by hand (Actions › Release › Run workflow) it only builds.
 
@@ -54,6 +55,6 @@ One line that says what the release is about, 240 characters at most.
 - One entry is one line. `code`, **bold** and links may be used; pictures, tables and HTML not.
 - "Container system" is also shown under "About this container" › "Upgrades", when an upgrade is tapped.
 
-**The key.** Lost, no phone with Droidmony can ever be updated again; in other hands, anybody can make updates. So it lies outside of this repository, with a copy in another place. `local.env` names it for builds on the computer. For GitHub, `sh tools/secrets.sh` stores it once as the secrets `DROIDMONY_KEY` and `DROIDMONY_KEY_PASS`. Only the job that signs sees them. `tools/key.sha256` is its certificate, and `tools/sign.sh` refuses any other.
+**The key.** Lost, no phone with Droidmony can ever be updated again; in other hands, anybody can make updates. So it lies outside of this repository, with a copy in another place. `local.env` names it for builds on the computer. For GitHub, `sh tools/secrets.sh` stores it once as the secrets `DROIDMONY_KEY` and `DROIDMONY_KEY_PASS` of the environment `release`. Only the job that signs sees them, after the owner's approval; a workflow on another branch does not. `tools/key.sha256` is its certificate, and `tools/sign.sh` refuses any other.
 
-**GitHub's settings** are made by `sh tools/github.sh`: labels, merging, which actions may run, warnings about dependencies. Private reports, the protection of `main` and of tags, the approval of releases and the search for secrets only exist for public repositories: run it again right after making the repository public.
+**GitHub's settings** are made by `sh tools/github.sh`: labels, merging, which actions may run, warnings about dependencies. Private reports, the protection of `main` and of tags, the approval of releases and the search for secrets only exist for public repositories: run it again right after making the repository public. `main` takes changes only as pull requests whose checks have passed, from the owner too.

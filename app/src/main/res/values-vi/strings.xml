@@ -1,0 +1,775 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Droidmony's texts in Vietnamese. How to translate: docs/translating.md -->
+<resources>
+
+    <!-- ==== Setup ==== -->
+
+    <string name="allowed">Đã cho phép</string>
+    <string name="not_allowed">Chưa cho phép</string>
+    <string name="begin">Bắt đầu</string>
+    <string name="lift_the_limit">Bỏ giới hạn</string>
+    <string name="next">Tiếp</string>
+    <string name="create_a_container">Tạo container</string>
+    <string name="done">Xong</string>
+    <string name="welcome_to_droidmony">Chào mừng đến với Droidmony</string>
+    <string name="free_and_open_source_note">Miễn phí và mã nguồn mở · %1$s</string>
+    <string name="requirements">Yêu cầu</string>
+    <string name="what_it_takes_to_run">Những gì cần có để chạy HarmonyOS.</string>
+    <string name="chip">Chip</string>
+    <!-- %1$s: name of the chip -->
+    <string name="needs_adreno_or_mali">%1$s · cần GPU Adreno hoặc Mali</string>
+    <!-- %1$s: version of Android -->
+    <string name="needs_12_or_newer">%1$s · cần bản 12 trở lên</string>
+    <string name="kernel">Kernel</string>
+    <!-- %1$s: version of the kernel -->
+    <string name="needs_4_19_or_newer">%1$s · cần bản 4.19 trở lên</string>
+    <!-- %1$s: amount of memory, like 8 GB -->
+    <string name="needs_6_gb_or_more">%1$s · cần từ 6 GB</string>
+    <string name="free_space">Dung lượng trống</string>
+    <!-- %1$s: free space, like 20 GB; %2$s: space that is needed -->
+    <string name="needs">%1$s · cần %2$s</string>
+    <string name="only_adreno_and_mali_are_supported">HarmonyOS chỉ hiển thị được trên GPU Adreno (Snapdragon) và các GPU Mali hoặc Immortalis đời mới, từ Mali-G310, G610 và G710 trở lên.</string>
+    <string name="linux_4_19_or_newer">Cần Linux 4.19 trở lên.</string>
+    <string name="not_enough_memory">Không đủ RAM</string>
+    <string name="memory_too_low">Cần ít nhất 6 GB RAM. Trên điện thoại có ít RAM hơn, Android sẽ đóng Droidmony khi HarmonyOS đang khởi động.</string>
+    <string name="memory_tight">6 GB RAM là hơi ít với HarmonyOS, Android có thể đóng nó khi máy tải nặng. Nên có từ 8 GB.</string>
+    <!-- %1$s: a size, like 7 GB -->
+    <string name="creating_a_container_takes_make">Tạo container cần %1$s. Hãy giải phóng bớt dung lượng trước.</string>
+    <string name="lift_the_battery_limit">Bỏ giới hạn pin</string>
+    <string name="android_stops_apps_to_save">Android dừng ứng dụng để tiết kiệm pin. Khi đó HarmonyOS sẽ bị tắt lúc màn hình tắt hoặc khi bạn dùng ứng dụng khác.</string>
+    <string name="no_limit">Không giới hạn</string>
+    <string name="limited">Bị giới hạn</string>
+    <string name="android_leaves_droidmony_running">Android để Droidmony tiếp tục chạy.</string>
+    <string name="tap_lift_the_limit_and">Nhấn “Bỏ giới hạn” rồi chọn “Cho phép”.</string>
+    <string name="samsungs_own_setting">Cài đặt riêng của Samsung</string>
+    <string name="xiaomis_own_setting">Cài đặt riêng của Xiaomi</string>
+    <string name="lift_the_limit_on_processes">Bỏ giới hạn tiến trình</string>
+    <string name="android_allows_32_child_processes">Android chỉ cho phép tổng cộng 32 tiến trình con cho tất cả ứng dụng. HarmonyOS cần hơn 100 và sẽ bị tắt khi vượt quá giới hạn.</string>
+    <string name="what_droidmony_may_use">Droidmony được dùng những gì</string>
+    <string name="all_of_it_can_be">Bạn có thể bỏ qua tất cả và thay đổi sau trong phần cài đặt.</string>
+    <string name="notifications">Thông báo</string>
+    <string name="progress_of_a_download_and">Tiến độ tải xuống và container đang chạy</string>
+    <string name="camera_and_microphone">Máy ảnh và micrô</string>
+    <string name="for_the_apps_inside_harmonyos">Cho các ứng dụng trong HarmonyOS</string>
+    <string name="location">Vị trí</string>
+    <string name="only_for_the_name_of">Chỉ để lấy tên Wi-Fi, vì thiếu quyền này Android không cho ứng dụng nào biết</string>
+    <string name="all_is_ready">Mọi thứ đã sẵn sàng</string>
+    <string name="a_limit_is_still_on">Vẫn còn giới hạn đang bật</string>
+    <string name="next_comes_a_container_one">Bước tiếp theo là tạo container: một HarmonyOS riêng biệt.</string>
+    <string name="android_can_stop_harmonyos_while">Android có thể dừng HarmonyOS khi vẫn còn giới hạn. Nhấn vào một giới hạn để bỏ.</string>
+    <string name="battery_limit">Giới hạn pin</string>
+    <string name="limit_on_processes">Giới hạn tiến trình</string>
+    <string name="create_one_later">Để sau</string>
+    <string name="never_auto_sleeping_apps">Ứng dụng không bao giờ nghỉ</string>
+    <string name="add_droidmony_to_the_list">Thêm Droidmony vào danh sách</string>
+    <string name="background_autostart">Tự khởi chạy trong nền</string>
+    <string name="switch_it_on_for_droidmony">Bật cho Droidmony</string>
+    <string name="disable_child_process_restrictions">Tắt hạn chế đối với tiến trình con</string>
+    <string name="harmonyos_can_start_all_its">HarmonyOS có thể khởi động tất cả tiến trình.</string>
+    <string name="androids_settings_have_no_switch">Cài đặt Android trên máy này không có công tắc cho mục đó. Cần một máy tính có adb.</string>
+    <string name="two_steps_in_androids_settings">Hai bước trong Cài đặt Android.</string>
+    <string name="in_software_information_tap_build">Trong “Thông tin phần mềm”, nhấn “Số bản dựng” bảy lần</string>
+    <string name="tap_os_version_seven_times">Nhấn “Phiên bản OS” bảy lần</string>
+    <string name="tap_build_number_seven_times">Nhấn “Số bản dựng” bảy lần</string>
+    <string name="n_1_developer_options">1. Tùy chọn cho nhà phát triển</string>
+    <string name="on">Bật</string>
+    <string name="n_2_the_switch">2. Công tắc</string>
+    <string name="if_the_switch_is_not">Nếu không thấy công tắc</string>
+    <string name="developer_options_stay_on_switched">Hãy để Tùy chọn cho nhà phát triển luôn bật: nếu tắt, Android sẽ đặt lại giới hạn. Giới hạn chỉ được bỏ bằng device_config sẽ không hiện ở đây.</string>
+    <string name="adb_expected_output_note">Khi thành công, lệnh sẽ in ra false và 2147483647. Nếu báo lỗi quyền, hệ thống đã chặn ghi; một số máy cần khởi động lại để có hiệu lực.</string>
+    <string name="adb_hint_oplus">OPPO / OnePlus / realme: hãy tạm chuyển ngôn ngữ hệ thống sang tiếng Anh, bật “Disable permission monitoring” trong Tùy chọn cho nhà phát triển rồi chạy lệnh, sau đó chuyển lại như cũ.</string>
+    <string name="adb_hint_xiaomi">Xiaomi / Redmi / POCO: bật “Gỡ lỗi USB (Cài đặt bảo mật)” trong Tùy chọn cho nhà phát triển, nếu không hệ thống sẽ từ chối ghi cài đặt.</string>
+    <string name="adb_hint_huawei">HUAWEI / HONOR: bật “Cho phép gỡ lỗi ADB ở chế độ chỉ sạc” trong Tùy chọn cho nhà phát triển, nếu không lệnh ADB sẽ không có tác dụng khi kết nối chỉ sạc.</string>
+    <string name="adb_hint_vivo">vivo / iQOO: nếu báo lỗi từ chối quyền, hãy bật quyền bảo mật gỡ lỗi USB trong Tùy chọn cho nhà phát triển trước.</string>
+    <string name="current_setting_value">Giá trị cài đặt hiện tại</string>
+    <string name="not_set">chưa đặt</string>
+    <string name="copy">Sao chép</string>
+    <string name="with_adb_from_a_computer">Dùng adb từ máy tính</string>
+    <string name="copy_the_command">Sao chép lệnh</string>
+    <string name="open_developer_options">Mở Tùy chọn cho nhà phát triển</string>
+    <string name="open_about_phone">Mở “Giới thiệu về điện thoại”</string>
+    <!-- %1$s: number of fingers -->
+    <plurals name="that_was_fingers_swipe_with">
+        <item quantity="other">Bạn vừa dùng %1$s ngón. Hãy vuốt bằng ba ngón.</item>
+    </plurals>
+    <string name="begin_further_to_the_left">Hãy bắt đầu lệch sang trái hơn.</string>
+    <string name="begin_further_up_on_the">Hãy bắt đầu cao hơn trên màn hình.</string>
+    <string name="swipe_a_little_further_straight">Vuốt dài hơn một chút, thẳng sang phải.</string>
+    <string name="swipe_a_little_further_straight_practice">Vuốt dài hơn một chút, thẳng xuống dưới.</string>
+    <string name="android_used_the_three_fingers">Android đã dùng thao tác ba ngón cho cử chỉ của riêng nó, chẳng hạn chụp màn hình. Hãy chuyển sang nút trên màn hình ở bên dưới.</string>
+    <string name="open_the_menu_with_three">Mở menu bằng ba ngón tay</string>
+    <string name="open_the_menu_with_the">Mở menu bằng nút</string>
+    <string name="while_harmonyos_runs_this_gesture">Khi HarmonyOS đang chạy, cử chỉ này mở menu có bàn phím, khóa và nút nguồn. Cầm dọc thì vuốt từ trên xuống, cầm ngang thì vuốt từ trái sang phải.</string>
+    <string name="while_harmonyos_runs_this_button">Khi HarmonyOS đang chạy, nút này mở menu có bàn phím, khóa và nút nguồn. Bạn có thể kéo nút đến bất kỳ đâu trên màn hình.</string>
+    <string name="done_practice">Xong</string>
+    <string name="try_it_now">Thử ngay</string>
+    <string name="the_same_swipe_opens_the">Khi HarmonyOS chạy, cách vuốt này cũng mở menu.</string>
+    <string name="the_same_button_is_there">Khi HarmonyOS chạy cũng có nút này.</string>
+    <string name="tap_the_round_button_on">Nhấn nút tròn trên màn hình.</string>
+    <string name="put_three_fingers_on_the">Đặt ba ngón tay ở phần bên trái màn hình rồi vuốt sang phải.</string>
+    <string name="put_three_fingers_on_the_practice">Đặt ba ngón tay ở phần trên màn hình rồi vuốt xuống.</string>
+    <string name="does_the_gesture_get_in">Cử chỉ này bất tiện?</string>
+    <string name="if_three_fingers_already_do">Nếu thao tác ba ngón đã dùng cho việc khác trong Android, chẳng hạn chụp màn hình, hãy dùng nút trên màn hình. Bạn có thể đổi lại sau trong phần cài đặt.</string>
+    <string name="use_a_button_on_the">Dùng nút trên màn hình</string>
+    <string name="the_menu_is_open">Menu đã mở</string>
+    <string name="these_buttons_work_while_harmonyos">Các nút này hoạt động khi HarmonyOS đang chạy.</string>
+    <string name="back">Quay lại</string>
+    <string name="lock">Khóa</string>
+    <string name="keyboard">Bàn phím</string>
+    <string name="meter">Thông số</string>
+    <string name="stay_on">Luôn sáng</string>
+    <string name="close">Đóng</string>
+
+    <!-- %1$s: name of a switch in Android's settings, in Android's language -->
+    <string name="quoted">“%1$s”</string>
+
+    <!-- ==== List of containers ==== -->
+
+    <!-- %1$s: name of the container -->
+    <string name="switch_to">Chuyển sang “%1$s”?</string>
+    <!-- %1$s: name of the running container -->
+    <string name="is_running_it_will_be">%1$s đang chạy và sẽ được tắt đúng cách trước, vì mỗi lần chỉ chạy được một HarmonyOS.</string>
+    <string name="switch_it">Chuyển</string>
+    <string name="containers">Container</string>
+    <!-- %1$s: a number; %2$s: number of containers -->
+    <string name="of_running">%1$s/%2$s đang chạy</string>
+    <!-- %1$s: number of containers -->
+    <plurals name="containers_containers">
+        <item quantity="other">%1$s container</item>
+    </plurals>
+    <string name="create">Tạo</string>
+    <string name="no_container_yet">Chưa có container</string>
+    <string name="one_container_is_one_harmonyos">Mỗi container là một HarmonyOS, có ứng dụng và dữ liệu riêng.</string>
+    <string name="create_the_first_one">Tạo container đầu tiên</string>
+    <string name="frame_rate">Tốc độ khung hình</string>
+    <string name="memory">Bộ nhớ</string>
+    <string name="force_it_to_stop">Buộc dừng?</string>
+    <string name="what_has_not_been_saved">Những gì chưa lưu sẽ bị mất.</string>
+    <string name="force_stop">Buộc dừng</string>
+    <string name="start">Khởi động</string>
+    <string name="recovery">Recovery</string>
+    <string name="show">Hiện</string>
+    <string name="force">Buộc dừng</string>
+    <string name="off">Tắt</string>
+    <string name="stopped">Đã dừng</string>
+    <string name="done_containers">Xong</string>
+    <string name="waiting_for_the_network">Đang chờ mạng</string>
+    <string name="under_a_minute_left">còn chưa đến một phút</string>
+    <!-- %1$s: minutes -->
+    <string name="about_min_left">còn khoảng %1$s phút</string>
+    <string name="settings">Cài đặt</string>
+
+    <!-- ==== Making a container ==== -->
+
+    <!-- %1$s: name of the other container -->
+    <string name="copy_of">Bản sao của %1$s</string>
+    <string name="download_over_mobile_data">Tải xuống bằng dữ liệu di động?</string>
+    <!-- %1$s: a size, like 7 GB -->
+    <string name="about_will_be_used_wi">Sẽ tốn khoảng %1$s. Nên dùng Wi-Fi.</string>
+    <string name="download">Tải xuống</string>
+    <string name="not_enough_space">Không đủ dung lượng</string>
+    <string name="where_does_the_system_come">Lấy hệ thống từ đâu?</string>
+    <string name="a_container_is_one_harmonyos">Mỗi container là một HarmonyOS riêng.</string>
+    <string name="download_from_huawei">Tải từ HUAWEI</string>
+    <string name="the_official_package_from_huaweis">Gói chính thức, từ máy chủ của HUAWEI</string>
+    <string name="a_saved_firmware">Firmware đã lưu</string>
+    <string name="choose_its_zip_file">Chọn tệp zip của firmware</string>
+    <string name="from_a_container">Từ một container</string>
+    <string name="shares_its_system_or_copies">Dùng chung hệ thống hoặc sao chép toàn bộ</string>
+    <string name="which_harmonyos">Chọn HarmonyOS nào?</string>
+    <string name="a_phones_fits_this_screen">Bản điện thoại vừa với màn hình này; bản máy tính có màn hình nền và cửa sổ.</string>
+    <string name="another_address">Địa chỉ khác</string>
+    <string name="a_full_package_on_a">Gói đầy đủ trên máy chủ HUAWEI</string>
+    <string name="only_addresses_of_huaweis_servers">Chỉ nhận địa chỉ máy chủ của HUAWEI (dbankcdn.com, hicloud.com, huawei.com)</string>
+    <string name="choose_the_zip">Chọn tệp zip</string>
+    <string name="the_full_package_update_full">Gói đầy đủ (update_full_base.zip). Tệp này được giữ nguyên.</string>
+    <string name="reading">Đang đọc…</string>
+    <string name="tap_to_choose">Nhấn để chọn</string>
+    <string name="which_container">Container nào?</string>
+    <string name="the_new_one_uses_its">Container mới sẽ dùng tệp hệ thống của container bạn chọn.</string>
+    <string name="what_to_copy">Sao chép những gì</string>
+    <!-- %1$s: name of the other container -->
+    <string name="from">Từ “%1$s”</string>
+    <string name="system_only">Chỉ hệ thống</string>
+    <string name="starts_with_the_setup_guide">Bắt đầu với phần hướng dẫn thiết lập</string>
+    <string name="with_apps_and_data">Kèm ứng dụng và dữ liệu</string>
+    <string name="as_it_is_now_with">Giữ nguyên như hiện tại, kèm các khóa bảo mật</string>
+    <!-- %1$s: name of the other container -->
+    <string name="switch_off_first">Hãy tắt “%1$s” trước.</string>
+    <string name="what_is_it_called">Đặt tên là gì?</string>
+    <string name="can_be_changed_at_any">Có thể đổi bất cứ lúc nào.</string>
+    <string name="create_it_like_this">Tạo như thế này?</string>
+    <string name="the_download_goes_on_with">Quá trình tải vẫn tiếp tục khi tắt màn hình.</string>
+    <string name="a_moment_and_it_is">Chỉ một lát là xong.</string>
+    <string name="name">Tên</string>
+    <string name="system">Hệ thống</string>
+    <string name="from_an_address">Từ một địa chỉ</string>
+    <string name="copied">Sao chép</string>
+    <string name="space">Dung lượng</string>
+    <!-- %1$s: a size, like 7 GB -->
+    <string name="free">Còn trống %1$s</string>
+    <!-- %1$s: a size, like 7 GB; %2$s: a size, like 7 GB -->
+    <string name="while_it_is_made_about">%1$s trong lúc tạo, sau đó khoảng %2$s</string>
+    <string name="stop">Dừng?</string>
+    <string name="what_has_been_made_so">Những gì đã tạo đến lúc này sẽ bị xóa.</string>
+    <string name="stop_create">Dừng</string>
+    <string name="creating_the_container">Đang tạo container</string>
+    <string name="ready">Sẵn sàng</string>
+    <string name="could_not_be_created">Không tạo được</string>
+    <string name="can_be_started_now">Có thể khởi động ngay</string>
+    <string name="stopping">Đang dừng…</string>
+    <string name="stop_2">Dừng</string>
+    <string name="open">Mở</string>
+    <string name="try_again">Thử lại</string>
+    <string name="goes_on_with_the_screen">Vẫn tiếp tục khi tắt màn hình hoặc mở ứng dụng khác. Thông báo sẽ cho biết tiến độ.</string>
+    <string name="log">Nhật ký</string>
+    <string name="the_zip_cannot_be_read">Không thể đọc trực tiếp tệp zip từ vị trí này. Hãy lưu tệp vào bộ nhớ trong của Android trước</string>
+    <string name="check_the_firmware">Kiểm tra firmware</string>
+    <string name="download_and_unpack">Tải xuống và giải nén</string>
+    <string name="unpack">Giải nén</string>
+    <string name="unpack_the_rest">Giải nén phần còn lại</string>
+    <string name="adapt_it_to_the_phone">Điều chỉnh cho điện thoại</string>
+    <string name="make_the_security_chip">Tạo chip bảo mật</string>
+    <string name="finish">Hoàn tất</string>
+    <!-- %1$s: a size, like 7 GB -->
+    <string name="not_enough_space_needed">Không đủ dung lượng. Cần: %1$s</string>
+    <string name="check">Kiểm tra</string>
+    <string name="link_the_system">Liên kết hệ thống</string>
+    <string name="prepare_its_own_files">Chuẩn bị tệp riêng</string>
+    <string name="copy_apps_and_data">Sao chép ứng dụng và dữ liệu</string>
+    <string name="the_system_to_build_on">Thiếu hệ thống gốc để tạo container</string>
+    <string name="switch_the_device_off_first">Hãy tắt container trước</string>
+    <string name="deleting">Đang xóa</string>
+    <string name="other_containers_use_this_system">Có container khác đang dùng hệ thống này</string>
+    <string name="switch_it_off_first">Hãy tắt nó trước</string>
+    <string name="hand_over_the_files">Chuyển tệp</string>
+    <string name="check_the_signature">Kiểm tra chữ ký</string>
+    <string name="harmonyos_installs">HarmonyOS cài đặt</string>
+    <string name="tidy_up">Dọn dẹp</string>
+    <string name="start_harmonyos_first">Hãy khởi động HarmonyOS trước</string>
+    <string name="no_hap_inside">Không có HAP bên trong</string>
+    <string name="packages_without_a_signature_need">Với gói không có chữ ký, cần khởi động lại HarmonyOS một lần nữa</string>
+    <string name="the_same_app_is_there">Đã có ứng dụng này với chữ ký khác: hãy gỡ cài đặt nó trước.</string>
+    <string name="android_has_too_little_free">Android còn quá ít dung lượng trống. Hãy giải phóng ít nhất 200 MB rồi thử lại.</string>
+    <string name="a_file_the_container_needs">Thiếu một tệp mà container cần.</string>
+    <string name="the_files_droidmony_brings_cannot">Không đọc được các tệp đi kèm Droidmony. Hãy cài lại Droidmony.</string>
+    <string name="an_error_came_up_during">Đã xảy ra lỗi khi nâng cấp.</string>
+    <string name="droidmony_needs_an_update">Cần cập nhật Droidmony</string>
+    <!-- %1$s: version of Droidmony the container was used with; %2$s: version of Droidmony that is installed -->
+    <string name="this_container_was_used_with">Container này đã được dùng với Droidmony %1$s. Bản Droidmony đang cài, %2$s, không thể khởi động nó.\n\nHãy cập nhật Droidmony lên %1$s trở lên rồi khởi động lại.</string>
+    <string name="the_container_could_not_be">Không thể nâng cấp container</string>
+    <string name="harmonyos_was_not_started_its">HarmonyOS chưa được khởi động. Ứng dụng và dữ liệu vẫn còn nguyên.\n\n“Thử lại” sẽ nâng cấp lại từ đầu.</string>
+    <string name="making_containers">Tạo container</string>
+
+    <string name="download_and_save_package">Tải xuống và lưu gói</string>
+    <string name="local_firmware_packages">Gói firmware trên máy</string>
+    <string name="local_firmware_packages_note">Quản lý các gói cập nhật đã lưu và các lượt tải dở</string>
+    <string name="firmware_cache_folder_note">Lưu trong %1$s để không mất gói khi cài lại ứng dụng</string>
+    <string name="keep_firmware_zip">Giữ lại gói firmware</string>
+    <string name="keep_firmware_zip_note">Có thể tải tiếp đúng chỗ bị gián đoạn và dùng lại cho nhiều container</string>
+    <string name="add_firmware_folder">Thêm thư mục để quét</string>
+    <string name="add_firmware_folder_note">Cấp quyền đọc một thư mục có sẵn, chẳng hạn Download/Droidmony</string>
+    <string name="no_local_firmware">Chưa lưu gói firmware nào</string>
+    <string name="no_local_firmware_note">Bật “Giữ lại gói firmware” khi tải xuống, hoặc thêm thư mục có chứa update_full_base.zip.</string>
+    <string name="saved_firmware_list">Các gói đã lưu</string>
+    <string name="incomplete_downloads">Lượt tải dở (có thể tải tiếp)</string>
+    <string name="resume_progress_line">Đã tải %1$s trên %2$s</string>
+    <string name="discard_partial_download">Bỏ lượt tải dở</string>
+    <string name="cached_firmware_found">Đã có sẵn %1$s – sẽ giải nén ngay, không cần tải lại.</string>
+    <string name="resume_available_notice">Đã tải %1$s trên %2$s – sẽ tải tiếp từ chỗ đã dừng.</string>
+    <string name="using_cached_package">Đã lưu trên điện thoại</string>
+    <string name="switch_to_stream_install">Chuyển sang vừa tải vừa cài (tiết kiệm %1$s)</string>
+
+    <!-- ==== Page of a container ==== -->
+
+    <string name="n_1_to_40_characters">1 đến 40 ký tự</string>
+    <!-- %1$s: name of the container -->
+    <string name="delete">Xóa “%1$s”?</string>
+    <string name="all_its_apps_data_and">Toàn bộ ứng dụng, dữ liệu và khóa bảo mật của container sẽ bị xóa. Không thể hoàn tác.</string>
+    <string name="delete_device">Xóa</string>
+    <string name="more">Thêm</string>
+    <string name="rename">Đổi tên</string>
+    <string name="duplicate">Nhân bản</string>
+    <!-- %1$s: seconds -->
+    <string name="started_in_s">Khởi động trong %1$s giây</string>
+    <string name="has_its_own_system_files">Có tệp hệ thống riêng</string>
+    <!-- %1$s: name of the other container -->
+    <string name="shares_the_system_of">Dùng chung hệ thống của %1$s</string>
+    <string name="on_harmonyos_screen_the_round">Trên màn hình HarmonyOS, nhấn nút tròn để mở menu.</string>
+    <string name="on_harmonyos_screen_swipe_with">Trên màn hình HarmonyOS, vuốt ba ngón từ bên trái để mở menu.</string>
+    <string name="on_harmonyos_screen_swipe_with_device">Trên màn hình HarmonyOS, vuốt ba ngón từ trên xuống để mở menu (từ bên trái khi cầm ngang).</string>
+    <string name="performance">Hiệu năng</string>
+    <string name="overlay_on">Lớp phủ đang bật</string>
+    <string name="overlay_off">Lớp phủ đang tắt</string>
+    <string name="network">Mạng</string>
+    <string name="as_androids">Như của Android</string>
+    <string name="apps">Ứng dụng</string>
+    <string name="install_hap">Cài HAP</string>
+    <string name="logs">Nhật ký</string>
+    <string name="root_shell">Root shell</string>
+    <string name="open_device">Mở</string>
+    <string name="type_commands">Nhập lệnh</string>
+    <string name="files">Tệp</string>
+    <string name="look_and_edit">Xem và chỉnh sửa</string>
+    <string name="system_device">Hệ thống</string>
+    <string name="identity_display">Thông tin máy, màn hình, …</string>
+    <string name="about_this_container">Giới thiệu về container này</string>
+    <string name="upgraded_at_the_next_start">Nâng cấp ở lần khởi động tới</string>
+    <string name="origin_versions_upgrades">Nguồn gốc, phiên bản, nâng cấp</string>
+    <string name="storage">Bộ nhớ lưu trữ</string>
+    <string name="in_all">Tổng cộng</string>
+    <string name="apps_and_data">Ứng dụng và dữ liệu</string>
+    <string name="free_in_android">Còn trống trong Android</string>
+    <string name="mobile">Di động</string>
+    <string name="cable">Cáp</string>
+    <string name="offline">Ngoại tuyến</string>
+    <string name="as_android">Như Android</string>
+    <string name="drag_it_with_a_finger">Kéo bằng một ngón tay; nhấn để thu nhỏ hoặc phóng to.</string>
+    <string name="overlay_on_harmonyos">Lớp phủ trên HarmonyOS</string>
+    <string name="fps_cpu_memory_temperature_power">FPS, CPU, bộ nhớ, nhiệt độ, điện năng, mạng</string>
+    <string name="nothing_to_measure">Không có gì để đo</string>
+    <string name="the_curves_appear_while_harmonyos">Biểu đồ sẽ hiện khi HarmonyOS đang chạy.</string>
+    <string name="frame_rate_device">Tốc độ khung hình</string>
+    <string name="network_device">Mạng</string>
+    <string name="soc_temperature">Nhiệt độ SoC</string>
+    <string name="battery_temperature">Nhiệt độ pin</string>
+    <string name="power_android_included">Điện năng, tính cả Android</string>
+    <string name="not_measurable_while_plugged_in">Không đo được khi đang cắm sạc</string>
+    <string name="memory_left_for_android">Bộ nhớ còn lại cho Android</string>
+    <string name="programs">Chương trình</string>
+    <string name="off_words">Đã tắt</string>
+    <string name="preparing_files">Đang chuẩn bị tệp</string>
+    <string name="starting_init">Đang khởi động init</string>
+    <string name="starting_services">Đang khởi động các dịch vụ</string>
+    <string name="starting_graphics">Đang khởi động GPU</string>
+    <string name="first_picture">Hình ảnh đầu tiên</string>
+    <string name="running">Đang chạy</string>
+    <string name="switching_off">Đang tắt</string>
+    <string name="converting_the_container">Đang chuyển đổi container</string>
+    <string name="keeping_the_firmwares_originals">Đang giữ lại tệp gốc của firmware</string>
+    <string name="replacing_system_files">Đang thay tệp hệ thống</string>
+    <string name="adapting_harmonyos_libraries">Đang điều chỉnh thư viện của HarmonyOS</string>
+    <string name="replacing_the_recoverys_files">Đang thay tệp của recovery</string>
+    <string name="product_name">Tên sản phẩm</string>
+    <string name="model">Mẫu máy</string>
+    <string name="brand">Thương hiệu</string>
+    <string name="manufacturer">Nhà sản xuất</string>
+    <string name="hardware_version">Phiên bản phần cứng</string>
+    <string name="serial_number">Số sê-ri</string>
+    <string name="as_the_camera_sees_it">Nguyên bản từ máy ảnh</string>
+    <string name="natural">Tự nhiên</string>
+    <string name="vivid">Rực rỡ</string>
+    <string name="bright">Tươi sáng</string>
+    <string name="film">Phim</string>
+    <string name="not_recorded">Không có ghi nhận</string>
+    <string name="state">Trạng thái</string>
+    <string name="update_droidmony_to_start_this">Hãy cập nhật Droidmony để khởi động container này.</string>
+    <string name="the_next_start_upgrades_the">Lần khởi động tới sẽ nâng cấp tệp hệ thống cho bản Droidmony đang cài. Ứng dụng và dữ liệu được giữ nguyên.</string>
+    <string name="system_files">Tệp hệ thống</string>
+    <string name="from_a_newer_droidmony">Từ bản Droidmony mới hơn</string>
+    <string name="upgrade_waiting">Đang chờ nâng cấp</string>
+    <string name="up_to_date">Đã mới nhất</string>
+    <string name="for_droidmony">Dành cho Droidmony</string>
+    <string name="format_of_the_container">Định dạng container</string>
+    <!-- %1$s: a number -->
+    <string name="version">Phiên bản %1$s</string>
+    <string name="last_upgrade">Lần nâng cấp gần nhất</string>
+    <string name="result">Kết quả</string>
+    <string name="failed">Thất bại</string>
+    <string name="time">Thời gian</string>
+    <string name="creation">Quá trình tạo</string>
+    <string name="created">Ngày tạo</string>
+    <string name="droidmony_at_that_time">Bản Droidmony lúc đó</string>
+    <string name="made_by">Cách tạo</string>
+    <string name="package_file">Tệp gói</string>
+    <!-- %1$s: name of the other container -->
+    <string name="system_of">Hệ thống của “%1$s”</string>
+    <!-- %1$s: name of the other container -->
+    <string name="copy_of_about">Bản sao của “%1$s”</string>
+    <string name="android_at_that_time">Bản Android lúc đó</string>
+    <string name="its_kernel">Kernel lúc đó</string>
+    <string name="firmware">Firmware</string>
+    <string name="model_about">Mẫu máy</string>
+    <string name="model_numbers">Số kiểu máy</string>
+    <string name="package_it">Gói</string>
+    <string name="upgrades">Các lần nâng cấp</string>
+    <string name="there_has_been_no_upgrade">Chưa nâng cấp lần nào kể từ khi tạo.</string>
+    <string name="upgrade_details">Lần nâng cấp đã thay đổi những gì</string>
+    <string name="what_has_changed">Những gì đã thay đổi</string>
+    <string name="changed_system_files">Tệp hệ thống đã thay đổi</string>
+    <string name="apps_data_and_settings_were">Ứng dụng, dữ liệu và cài đặt không thay đổi.</string>
+    <string name="no_list_of_files">Không có danh sách tệp đã thay đổi</string>
+    <string name="which_files_an_upgrade_changes">Các tệp thay đổi khi nâng cấp chỉ được ghi lại từ Droidmony 0.1.1 trở đi.</string>
+    <string name="no_file_has_changed">Không có tệp hệ thống nào thay đổi</string>
+    <!-- %1$s: name of a file -->
+    <string name="file_added">Đã thêm: %1$s</string>
+    <!-- %1$s: name of a file -->
+    <string name="file_changed">Đã thay đổi: %1$s</string>
+    <!-- %1$s: name of a file -->
+    <string name="file_removed">Đã xóa: %1$s</string>
+    <string name="area_gpu">Trình điều khiển GPU</string>
+    <string name="area_screen">Màn hình</string>
+    <string name="area_sound">Âm thanh</string>
+    <string name="area_video">Phát video</string>
+    <string name="area_camera">Máy ảnh</string>
+    <string name="area_wifi">Wi-Fi</string>
+    <string name="area_sim">SIM và mạng di động</string>
+    <string name="area_security">Chip bảo mật và mở khóa</string>
+    <string name="area_mouse">Chuột và bàn di chuột</string>
+    <string name="area_library">Thư viện C</string>
+    <string name="area_start">Khởi động và dịch vụ</string>
+    <string name="area_recovery">Recovery</string>
+
+    <!-- ==== Apps of a container ==== -->
+
+    <string name="uninstall">Gỡ cài đặt?</string>
+    <string name="uninstall_apps">Gỡ cài đặt</string>
+    <string name="refresh">Làm mới</string>
+    <string name="install_hap_apps">Cài HAP</string>
+    <string name="harmonyos_is_not_running">HarmonyOS chưa chạy</string>
+    <string name="its_own_bundle_manager_installs">HarmonyOS tự cài ứng dụng bằng trình quản lý gói của nó, nên phải đang chạy.</string>
+    <string name="no_list">Không có danh sách</string>
+    <string name="search">Tìm kiếm</string>
+    <string name="added">Đã thêm</string>
+    <string name="all">Tất cả</string>
+    <string name="none">Không có</string>
+    <string name="packages_without_a_signature_work">Gói không có chữ ký vẫn dùng được: Droidmony sẽ ký trước khi cài.</string>
+    <string name="keep_original_signature">Giữ chữ ký gốc</string>
+    <string name="keep_original_signature_note">Không ký lại HAP đã có chữ ký khi cài thất bại mà chỉ hiện lỗi.</string>
+    <string name="import_trusted_ca">Nhập CA gốc tin cậy</string>
+    <string name="import_trusted_ca_note">Chỉ nhận chứng chỉ công khai .cer/.pem; có hiệu lực sau khi khởi động lại HarmonyOS.</string>
+    <string name="ca_imported_restart">Đã nhập CA (%1$s). Khởi động lại HarmonyOS để áp dụng.</string>
+    <string name="original_signature_kept_failed">Đã giữ chữ ký gốc (không ký lại).</string>
+    <string name="original_signature_kept_profile_hint">Đã giữ chữ ký gốc (không ký lại). Chứng chỉ/Profile/UDID không khớp: hãy thêm UDID của container này vào Profile hoặc dùng chữ ký Release.</string>
+    <string name="original_signature_kept_delivery_devmode">Đã giữ chữ ký gốc (không ký lại). Profile đã qua bước kiểm tra UDID nhưng chuyển giao thất bại (9568404). Chế độ nhà phát triển đang TẮT – hãy bật trong Hệ thống → Chế độ nhà phát triển, khởi động lại HarmonyOS rồi thử lại.</string>
+    <string name="original_signature_kept_delivery_hint">Đã giữ chữ ký gốc (không ký lại). Profile đã qua bước kiểm tra UDID nhưng chuyển giao thất bại (9568404 – lỗi đường dẫn profile installd/code_sign/debug hoặc lỗi quyền).</string>
+
+    <!-- ==== Files ==== -->
+
+    <!-- %1$s: a number -->
+    <string name="added_files">Đã thêm %1$s</string>
+    <string name="add_a_file_to_this">Thêm tệp vào thư mục này</string>
+    <string name="not_readable">Không đọc được</string>
+    <string name="discard_the_changes">Bỏ các thay đổi?</string>
+    <string name="discard">Bỏ</string>
+    <!-- %1$s: name of the file -->
+    <string name="delete_files">Xóa “%1$s”?</string>
+    <string name="saved">Đã lưu</string>
+    <string name="saved_most_files_are_read">Đã lưu; hầu hết các tệp sẽ được đọc ở lần khởi động tới.</string>
+    <string name="save">Lưu</string>
+    <string name="save_to_android">Lưu vào Android</string>
+    <string name="back_to_the_original">Khôi phục bản gốc</string>
+    <string name="restored">Đã khôi phục</string>
+    <!-- %1$s: name of the container -->
+    <string name="shared_with_another_container_saving">Đang dùng chung với container khác. Khi lưu, “%1$s” sẽ có bản sao riêng.</string>
+    <!-- %1$s: number of other containers; %2$s: name of the container -->
+    <plurals name="other_containers_use_the_system">
+        <item quantity="other">Có %1$s container khác đang dùng hệ thống của “%2$s”. Thay đổi của bạn có thể ảnh hưởng đến cả những container đó.</item>
+    </plurals>
+    <string name="not_a_text_to_edit">Không phải văn bản để chỉnh sửa</string>
+    <string name="it_can_be_taken_out">Có thể lưu tệp ra Android bằng menu.</string>
+
+    <!-- ==== Logs ==== -->
+
+    <string name="runtime">Môi trường chạy</string>
+    <string name="helper">Trình hỗ trợ</string>
+    <string name="crashes">Sự cố</string>
+    <string name="all_logs_are_saved">Đã lưu tất cả nhật ký</string>
+    <!-- %1$s: what the system said -->
+    <string name="could_not_be_saved">Không lưu được: %1$s</string>
+    <!-- %1$s: name of the log -->
+    <string name="clear_the_log">Xóa nhật ký “%1$s”?</string>
+    <string name="this_cannot_be_undone">Không thể hoàn tác.</string>
+    <string name="clear">Xóa</string>
+    <string name="go_on">Tiếp tục</string>
+    <string name="pause">Tạm dừng</string>
+    <string name="save_all_logs">Lưu tất cả nhật ký</string>
+    <string name="stop_recording_harmonyos_log">Ngừng ghi nhật ký HarmonyOS</string>
+    <string name="always_record_harmonyos_log">Luôn ghi nhật ký HarmonyOS</string>
+    <string name="off_from_the_next_start">Tắt từ lần khởi động tới</string>
+    <string name="harmonyos_log_is_now_written">Nhật ký HarmonyOS đang được ghi vào tệp. Việc này tốn thêm một chút pin.</string>
+    <string name="save_what_is_shown">Lưu phần đang hiện</string>
+    <string name="last_start">Lần khởi động gần nhất</string>
+    <!-- %1$s: how many starts ago -->
+    <string name="before">Trước đó %1$s lần</string>
+    <string name="filter">Lọc</string>
+    <string name="empty">Trống</string>
+    <string name="info">Thông tin</string>
+    <string name="warnings">Cảnh báo</string>
+    <string name="errors">Lỗi</string>
+    <string name="no_crash_reports">Không có báo cáo sự cố</string>
+    <string name="the_log_is_empty">Nhật ký trống</string>
+    <string name="harmonyos_log_is_kept_when">Nhật ký HarmonyOS được giữ lại khi tắt từ Droidmony. Để giữ cả sau khi gặp sự cố, hãy chọn “Luôn ghi nhật ký HarmonyOS” trong menu.</string>
+
+    <!-- ==== Network ==== -->
+
+    <string name="what_harmonyos_sees">Những gì HarmonyOS thấy</string>
+    <string name="from_the_last_start_it">Từ lần khởi động gần nhất; được làm mới khi HarmonyOS đang chạy.</string>
+    <string name="connection">Kết nối</string>
+    <string name="none_net">Không có</string>
+    <string name="address">Địa chỉ</string>
+    <string name="these_change_what_harmonyos_displays">Các mục này thay đổi những gì HarmonyOS hiển thị và ghi nhận; dữ liệu vẫn đi qua kết nối của Android. “Tự động” sẽ dùng giá trị của Android.</string>
+    <string name="connection_net">Kết nối</string>
+    <string name="show_as">Hiển thị là</string>
+    <string name="auto">Tự động</string>
+    <string name="wi_fi_name">Tên Wi-Fi</string>
+    <string name="n_32_bytes_at_most">Tối đa 32 byte</string>
+    <string name="a_new_wi_fi_name">Tên Wi-Fi mới có hiệu lực từ lần khởi động tới.</string>
+    <string name="network_name">Tên mạng</string>
+    <string name="too_long">Quá dài</string>
+    <string name="kind">Loại</string>
+    <string name="signal">Tín hiệu</string>
+    <string name="back_to_androids_values">Dùng lại giá trị của Android</string>
+    <string name="test">Kiểm tra</string>
+    <string name="the_speed_test_loads_about">Phép đo tốc độ tải xuống khoảng 25 MB từ speed.cloudflare.com và gửi đi 5 MB.</string>
+    <string name="name_lookup">Phân giải tên miền</string>
+    <string name="delay">Độ trễ</string>
+    <string name="internet">Internet</string>
+    <string name="from_inside_harmonyos">Từ bên trong HarmonyOS</string>
+    <string name="connection_2">Kết nối</string>
+    <string name="upload">Tải lên</string>
+    <string name="speed">Tốc độ</string>
+
+    <!-- ==== System of a container ==== -->
+
+    <string name="new_serial_number">Đổi số sê-ri mới?</string>
+    <string name="harmonyos_makes_its_device_number">HarmonyOS tạo mã thiết bị từ số này. Ứng dụng có thể coi đây là thiết bị khác, và HUAWEI ID đã đăng nhập có thể yêu cầu xác nhận lại.</string>
+    <string name="make_a_new_one">Tạo số mới</string>
+    <string name="harmonyos_is_running_identity_display">HarmonyOS đang chạy. Thông tin máy, màn hình và tham số có hiệu lực từ lần khởi động tới.</string>
+    <string name="identity">Thông tin máy</string>
+    <string name="empty_as_in_the_firmware">Để trống: giống như trong firmware.</string>
+    <string name="not_possible_here">Không dùng được ở đây</string>
+    <string name="n_6_to_32_capitals_and">6 đến 32 chữ in hoa và chữ số</string>
+    <string name="make_a_new_serial_number">Tạo số sê-ri mới</string>
+    <string name="new_imei">Đổi IMEI mới?</string>
+    <string name="both_imei_are_replaced">HarmonyOS sẽ có hai IMEI và MEID ngẫu nhiên mới. Ứng dụng có thể coi đây là thiết bị khác. IMEI thật của điện thoại không thay đổi.</string>
+    <string name="make_new_imei">Tạo IMEI mới</string>
+    <string name="display">Màn hình</string>
+    <string name="size_of_the_desktop">Kích thước màn hình nền</string>
+    <string name="large_text">Chữ lớn</string>
+    <string name="usual">Thông thường</string>
+    <string name="wide">Rộng</string>
+    <string name="widest">Rộng nhất</string>
+    <string name="full_screen">Toàn màn hình</string>
+    <string name="also_beside_the_camera">Cả phần bên cạnh máy ảnh</string>
+    <string name="camera_cutout">Phần khuyết máy ảnh</string>
+    <string name="cutout_auto">Theo điện thoại</string>
+    <string name="cutout_center">Đục lỗ ở giữa</string>
+    <string name="cutout_none">Không có</string>
+    <string name="glass">Hiệu ứng kính</string>
+    <string name="full">Đầy đủ</string>
+    <string name="less">Ít hơn</string>
+    <string name="least">Ít nhất</string>
+    <string name="as_the_model">Theo mẫu máy</string>
+    <string name="bright_parts_of_photos_and">Vùng sáng trong ảnh và phim hiện sáng hơn (đang thử nghiệm)</string>
+    <string name="keep_the_screen_on">Giữ màn hình luôn sáng</string>
+    <string name="pip_short">PiP</string>
+    <string name="picture_in_picture">Hình trong hình</string>
+    <string name="devices">Thiết bị</string>
+    <string name="camera">Máy ảnh</string>
+    <string name="colours">Màu sắc</string>
+    <string name="strength">Cường độ</string>
+    <string name="microphone">Micrô</string>
+    <string name="volume_keys_for_harmonyos">Phím âm lượng cho HarmonyOS</string>
+    <string name="its_volume_is_its_own">HarmonyOS có âm lượng riêng, trong giới hạn âm lượng của Android</string>
+    <string name="time_system">Thời gian</string>
+    <string name="time_zone">Múi giờ</string>
+    <!-- %1$s: name of a time zone -->
+    <string name="as_androids_system">Như Android: %1$s</string>
+    <string name="deeper">Nâng cao</string>
+    <string name="parameters">Tham số</string>
+    <string name="the_original_of_a_changed">Bản gốc của tệp đã thay đổi được giữ lại</string>
+    <string name="developer_mode">Chế độ nhà phát triển</string>
+    <string name="from_the_next_start">Từ lần khởi động tới</string>
+    <string name="huaweis_own_recovery_restart_factory">Recovery của chính HUAWEI: khởi động lại, khôi phục cài đặt gốc.</string>
+    <string name="start_into_recovery">Khởi động vào recovery</string>
+    <string name="set_now_and_at_each">Đặt ngay và ở mỗi lần khởi động</string>
+    <string name="counts_from_the_next_start">Có hiệu lực từ lần khởi động tới</string>
+    <string name="cancel">Hủy</string>
+    <string name="parameter">Tham số</string>
+    <string name="value">Giá trị</string>
+    <string name="add">Thêm</string>
+    <string name="changed_by_you">Do bạn thay đổi</string>
+    <string name="listed_while_harmonyos_runs">Danh sách hiện khi HarmonyOS đang chạy.</string>
+
+    <!-- ==== Root shell ==== -->
+
+    <string name="copy_all">Sao chép tất cả</string>
+    <string name="new_shell">Shell mới</string>
+    <string name="the_shell_runs_inside_it">Shell chạy bên trong container, với quyền root.</string>
+    <string name="the_shell_has_ended_open">Shell đã kết thúc. Mở lại</string>
+    <string name="paste">Dán</string>
+
+    <!-- ==== Settings of Droidmony ==== -->
+
+    <!-- %1$s: version of Droidmony -->
+    <string name="version_settings">Phiên bản %1$s</string>
+    <string name="start_the_last_container_with">Khởi động container gần nhất khi mở ứng dụng</string>
+    <string name="update_droidmony">Cập nhật Droidmony</string>
+    <string name="check_for_updates">Kiểm tra bản cập nhật</string>
+    <string name="asking_github">Đang hỏi GitHub</string>
+    <string name="this_is_the_newest_version">Đang dùng phiên bản mới nhất</string>
+    <string name="github_could_not_be_reached">Không kết nối được với GitHub</string>
+    <string name="check_when_the_app_starts">Kiểm tra khi mở ứng dụng</string>
+    <string name="see_what_is_new">Xem có gì mới</string>
+    <!-- %1$s: version of Droidmony -->
+    <string name="droidmony_is_available">Đã có Droidmony %1$s</string>
+    <!-- Headings of a release's text -->
+    <string name="before_updating">Trước khi cập nhật</string>
+    <string name="new_in_it">Mới</string>
+    <string name="fixed_in_it">Đã sửa</string>
+    <string name="container_system">Hệ thống của container</string>
+    <string name="known_issues">Lỗi đã biết</string>
+    <!-- Name of the kind of notification, in Android's settings -->
+    <string name="updates_of_droidmony">Bản cập nhật Droidmony</string>
+    <string name="menu_over_harmonyos">Menu trên HarmonyOS</string>
+    <string name="if_three_fingers_already_do_settings">Nếu thao tác ba ngón đã dùng cho việc khác trong Android, hãy chọn nút. Bạn có thể kéo nút đến bất kỳ đâu trên màn hình.</string>
+    <string name="open_it_with">Mở bằng</string>
+    <string name="n_3_fingers">3 ngón tay</string>
+    <string name="button">Nút</string>
+    <string name="both">Cả hai</string>
+    <string name="androids_permissions">Quyền của Android</string>
+    <string name="location_is_only_for_the">Quyền vị trí chỉ để lấy tên mạng Wi-Fi: thiếu quyền này, Android không cho ứng dụng nào biết.</string>
+    <string name="limited_harmonyos_can_stop_with">Bị giới hạn: HarmonyOS có thể dừng khi tắt màn hình</string>
+    <string name="limited_harmonyos_can_end_halfway">Bị giới hạn: HarmonyOS có thể bị tắt giữa chừng</string>
+    <string name="name_of_the_wi_fi">Tên Wi-Fi</string>
+    <string name="shizuku_not_installed">Chưa cài đặt</string>
+    <string name="shizuku_not_running">Chưa chạy</string>
+    <string name="all_in_androids_settings">Tất cả trong Cài đặt Android</string>
+    <string name="about_droidmony">Giới thiệu về Droidmony</string>
+    <string name="runs_harmonyos_own_programs_as">Chạy các chương trình gốc của HarmonyOS như tiến trình thông thường của một ứng dụng Android: không máy ảo, không root. Firmware thuộc về HUAWEI và không nằm trong ứng dụng. Ứng dụng này không do HUAWEI tạo ra hay bảo trợ. Phần mềm miễn phí và mã nguồn mở (AGPL-3.0); bản chính thức được phát hành miễn phí trên GitHub.</string>
+    <string name="unofficial_package">Gói không chính thức</string>
+    <string name="licenses">Giấy phép</string>
+    <string name="go_through_the_setup_again">Thiết lập lại từ đầu</string>
+
+    <!-- ==== Licenses ==== -->
+
+    <string name="read_it">Đọc</string>
+    <string name="source_code">Mã nguồn</string>
+    <string name="license_droidmony">Droidmony là phần mềm mã nguồn mở, phát hành theo Giấy phép Công cộng GNU Affero (AGPL) v3.0. Bạn được phép sử dụng, thay đổi và chia sẻ theo các điều khoản của giấy phép đó. Phần mềm không kèm bất kỳ bảo đảm nào.</string>
+    <string name="licenses_inside_the_app">Bên trong ứng dụng</string>
+    <string name="license_mesa">Turnip, PanVK, zink, EGL và OpenGL ES: các trình điều khiển GPU. Đã chỉnh sửa cho Droidmony</string>
+    <string name="license_panvk_kbase">Các bản vá giúp PanVK của Mesa hoạt động trên trình điều khiển kernel có sẵn ở điện thoại dùng GPU Mali</string>
+    <string name="license_openharmony_huks">Kho khóa bảo mật. Đã chỉnh sửa cho Droidmony</string>
+    <string name="license_openharmony_drivers_peripheral">Mã PIN và xác thực người dùng. Đã chỉnh sửa cho Droidmony</string>
+    <string name="license_openharmony_drivers_interface">Cách HarmonyOS gọi các trình điều khiển, kèm tệp header của trình điều khiển âm thanh</string>
+    <string name="license_openharmony_hdf_core">Khung của các trình điều khiển và công cụ tạo ra các lệnh gọi</string>
+    <string name="license_openharmony_c_utils_hilog">Tệp header</string>
+    <string name="license_openharmony_multimodalinput">Cài đặt tốc độ con trỏ. Đã chỉnh sửa cho Droidmony</string>
+    <string name="license_bounds_checking_function">Tệp header</string>
+    <string name="license_llvm_libc_compiler_rt">Thư viện C++ và những phần do trình biên dịch thêm vào</string>
+    <string name="license_libstdc">Thư viện C++ dùng để dựng Mesa</string>
+    <string name="license_musl">Tệp header của thư viện C</string>
+    <string name="license_linux">Tệp header của kernel và của trình điều khiển Adreno</string>
+    <string name="license_vulkan_headers">Tệp header</string>
+    <string name="license_material_symbols">Các biểu tượng trên các trang</string>
+    <string name="license_android_robot">Trong biểu tượng ứng dụng, đã chỉnh sửa. Rô-bốt Android được sao chép hoặc chỉnh sửa từ tác phẩm do Google tạo ra và chia sẻ, được sử dụng theo các điều khoản trong Giấy phép Creative Commons 3.0 Ghi công.</string>
+    <string name="licenses_libraries">Thư viện</string>
+
+    <!-- ==== Buttons and other things that are on many pages ==== -->
+
+    <string name="later">Để sau</string>
+    <string name="change">Thay đổi</string>
+
+    <!-- ==== Over HarmonyOS' screen: menu, keyboard, upgrade, failure, sleep ==== -->
+
+    <string name="network_menu">Mạng</string>
+    <string name="off_menu">Tắt</string>
+    <string name="all_about_this_container">Tất cả về container này</string>
+    <string name="apps_files_system">Ứng dụng, tệp, hệ thống</string>
+    <string name="switch_harmonyos_off">Tắt HarmonyOS?</string>
+    <string name="it_is_shut_down_in">HarmonyOS sẽ được tắt đúng cách.</string>
+    <string name="switch_off">Tắt</string>
+    <string name="on_screen_keyboard">Bàn phím ảo</string>
+    <string name="menu">Menu</string>
+    <!-- %1$s: temperature, like 31.5℃ -->
+    <string name="battery">Pin %1$s</string>
+    <string name="plugged_in">Đang cắm sạc</string>
+    <string name="try_again_report">Thử lại</string>
+    <string name="upgrading_the_container">Đang nâng cấp container</string>
+    <!-- %1$s: version of Droidmony -->
+    <string name="harmonyos_system_files_are_being">Tệp hệ thống của HarmonyOS đang được nâng cấp cho Droidmony %1$s. Ứng dụng và dữ liệu được giữ nguyên.\n\nSau đó HarmonyOS sẽ tự khởi động.</string>
+    <!-- %1$s: programs started so far; %2$s: milestones reached; %3$s: milestones in all -->
+    <string name="programs_and_steps">Chương trình %1$s · Bước %2$s/%3$s</string>
+    <!-- %1$s: seconds since the start; %2$s: load of the processor; %3$s: memory in use, like 1.2 GB -->
+    <string name="seconds_cpu_memory">%1$s giây   CPU %2$s%%   %3$s</string>
+    <string name="the_container_will_be_upgraded">Container sẽ được nâng cấp</string>
+    <!-- %1$s: version of Droidmony -->
+    <string name="upgrade_begins_soon">Tệp hệ thống của HarmonyOS sẽ được nâng cấp cho Droidmony %1$s. Ứng dụng và dữ liệu được giữ nguyên.\n\nNếu bạn hủy, HarmonyOS sẽ không khởi động. Lần khởi động tới sẽ hỏi lại bạn.</string>
+    <string name="tap_the_screen_to_cancel">Nhấn vào màn hình để hủy</string>
+    <!-- %1$s: seconds -->
+    <plurals name="begins_in_seconds">
+        <item quantity="other">Bắt đầu sau %1$s giây</item>
+    </plurals>
+    <string name="harmonyos_could_not_be_started">Không khởi động được HarmonyOS</string>
+    <string name="the_gpu_cannot_be_used">HarmonyOS không thể hiển thị vì trình điều khiển GPU không hỗ trợ GPU của điện thoại. Bản Droidmony mới hơn có thể sẽ hỗ trợ.</string>
+    <!-- %1$s: maker and name of the chip -->
+    <string name="the_gpu_driver_does_not">Trình điều khiển GPU trong Droidmony không hỗ trợ GPU của %1$s.</string>
+    <string name="a_needed_program_keeps_ending">Một chương trình mà HarmonyOS cần để khởi động đã gặp sự cố, nên quá trình khởi động đã dừng. Ứng dụng và dữ liệu vẫn còn nguyên.\n\nNếu lần nào cũng bị, hãy lưu tất cả nhật ký ở trang “Nhật ký” của container và báo lỗi trên GitHub.</string>
+    <!-- %1$s: name of a program; %2$s: how it ended, like signal 11 -->
+    <string name="ended_with">%1$s kết thúc bất thường (%2$s).</string>
+    <string name="android_ends_harmonyos_programs">Android liên tục tắt các chương trình của HarmonyOS, nên quá trình khởi động đã dừng. Hãy bỏ “Giới hạn tiến trình” trong phần cài đặt của Droidmony rồi thử lại.</string>
+    <!-- %1$s: name of a program -->
+    <string name="was_ended_from_outside">%1$s đã bị buộc kết thúc (signal 9).</string>
+    <string name="the_first_program_did_not">Chương trình đầu tiên của HarmonyOS đã kết thúc trước khi hệ thống chạy. Ứng dụng và dữ liệu vẫn còn nguyên.</string>
+    <string name="an_error_came_up_before">Đã xảy ra lỗi khi chuẩn bị khởi động HarmonyOS. Ứng dụng và dữ liệu vẫn còn nguyên.</string>
+    <string name="error_of_the_preparation">Không thể hoàn tất bước chuẩn bị.</string>
+    <!-- %1$s: files in all; %2$s: files done -->
+    <plurals name="of_files">
+        <item quantity="other">%2$s/%1$s tệp</item>
+    </plurals>
+    <string name="cause">Nguyên nhân</string>
+    <!-- %1$s: name of the container -->
+    <string name="is_asleep_double_tap_to">%1$s đang ngủ. Nhấn đúp để đánh thức</string>
+    <!-- %1$s: name of the container -->
+    <string name="is_asleep">%1$s đang ngủ</string>
+    <string name="slide_to_wake">Trượt để đánh thức</string>
+    <string name="running_container">Container đang chạy</string>
+
+    <!-- ==== Recovery ==== -->
+
+    <string name="restart_harmonyos">Khởi động lại HarmonyOS</string>
+    <string name="factory_reset">Khôi phục cài đặt gốc</string>
+    <string name="turn_developer_options_off">Tắt tùy chọn cho nhà phát triển</string>
+    <string name="switch_off_recovery">Tắt</string>
+    <string name="developer_options_are_off">Đã tắt tùy chọn cho nhà phát triển.</string>
+    <string name="all_apps_accounts_photos_and">Toàn bộ ứng dụng, tài khoản, ảnh và tệp trong container sẽ bị xóa. Không thể hoàn tác. Dữ liệu của Android không bị ảnh hưởng.</string>
+    <string name="delete_everything">Xóa tất cả</string>
+    <string name="done_harmonyos_starts_like_a">Xong. HarmonyOS sẽ khởi động như một thiết bị mới.</string>
+    <!-- %1$s: what the system said -->
+    <string name="that_did_not_work">Không thực hiện được: %1$s</string>
+    <string name="deleting_recovery">Đang xóa…</string>
+    <string name="droidmony_recovery">Droidmony recovery</string>
+    <string name="inspecting_packages">Đang kiểm tra các gói…</string>
+    <string name="package_signed">Đã ký</string>
+    <string name="package_unsigned">Chưa ký (sẽ được ký trên điện thoại)</string>
+    <string name="declared_permissions">Các quyền đã khai báo (%1$s)</string>
+    <string name="no_permissions_requested">Không yêu cầu quyền đặc biệt nào</string>
+    <string name="grant_acl_permissions">Cấp các quyền ACL đã khai báo</string>
+    <string name="grant_acl_permissions_note">Tắt để chỉ cấp các quyền thông thường khi Droidmony ký gói này.</string>
+    <string name="too_many_entries_in_app">Có quá nhiều gói trong tệp .app</string>
+    <string name="send_from_browser">Gửi từ máy tính (LAN)</string>
+    <string name="send_from_browser_note">Tải lên tệp .hap, .hsp hoặc .app từ trình duyệt trong cùng mạng Wi-Fi hoặc điểm phát sóng</string>
+    <string name="drop_hap_or_choose">Thả tệp .hap / .hsp / .app vào đây hoặc nhấn để chọn</string>
+    <string name="open_address_in_browser">Mở trong trình duyệt (nhấn để sao chép)</string>
+    <string name="lan_closes_in">Tự động đóng sau %1$s</string>
+    <string name="no_lan_address">Không tìm thấy IPv4 của Wi-Fi hoặc điểm phát sóng. Hãy kết nối Wi-Fi, bật điểm phát sóng, hoặc dùng adb forward trên 127.0.0.1.</string>
+    <string name="uploading_package">Đang nhận %1$s…</string>
+    <string name="received_packages">Đã nhận (%1$s)</string>
+    <string name="lan_url_copied">Đã sao chép địa chỉ vào khay nhớ tạm</string>
+    <string name="preload_apps">Ứng dụng cài sẵn</string>
+    <string name="preload_apps_note">Thêm ứng dụng của các hãng khác có sẵn trên thiết bị HUAWEI, như Taobao và Douyin</string>
+    <string name="preload_about">Chỉ tải từ máy chủ của HUAWEI những phần cần cho các ứng dụng đã chọn. Chúng được cài với chữ ký gốc.</string>
+    <string name="preload_made">Danh sách ngày %1$s</string>
+    <string name="preload_zip">Dùng tệp zip đã có</string>
+    <string name="preload_zip_note">Ứng dụng nằm trong tệp update_full_preload_….zip đã chọn sẽ không phải tải xuống</string>
+    <string name="preload_zip_used">%1$s ứng dụng được đọc từ tệp zip đã chọn</string>
+    <string name="preload_zip_unknown">Droidmony không biết gói này.</string>
+    <string name="preload_add">Thêm %1$s · %2$s</string>
+    <string name="preload_there">Đã cài đặt</string>
+    <string name="preload_failed">Không cài được: %1$s</string>
+    <string name="preload_which">Bạn muốn cài những ứng dụng nào?</string>
+    <string name="preload_which_note">Ứng dụng của các hãng khác có sẵn trên thiết bị HUAWEI. Bạn có thể tiếp tục mà không chọn ứng dụng nào.</string>
+    <string name="preload_first">Sau khi HarmonyOS khởi động xong lần đầu, Droidmony tải các ứng dụng đã chọn từ máy chủ của HUAWEI rồi cài đặt. Khi dùng dữ liệu di động, Droidmony chờ đến khi có Wi-Fi.</string>
+    <string name="preload_waiting">Còn %1$s ứng dụng đã chọn chưa được cài. Chúng sẽ được cài khi HarmonyOS đang chạy và điện thoại có Wi-Fi.</string>
+</resources>

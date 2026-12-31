@@ -36,4 +36,68 @@ class SignerTest {
             assertEquals("keep", m["C=A"])
             assertTrue(m.containsKey("C=ZZ, O=msh, OU=Droidmony, CN=Droidmony Sideload Root"))
         } finally { d.deleteRecursively() } }
+
+    @Test fun inspectAndAcls() { val d = File(System.getProperty("java.io.tmpdir"), "inspect-test-" + System.nanoTime()); d.mkdirs()
+        try { val k = Signer.keys(File(d, "keys")); val unsigned = File(d, "u.hap"); made(unsigned)
+            java.nio.channels.FileChannel.open(unsigned.toPath()).use { ch ->
+                val i = Signer.inspect(ch, "u.hap"); assertEquals("dev.msh.test", i.bundle); assertFalse(i.signed); assertEquals(listOf("ohos.permission.INTERNET"), i.permissions) }
+            val fullAcl = File(d, "full.hap"); Signer.hap(unsigned, fullAcl, k, listOf("ohos.permission.CAMERA"))
+            val emptyAcl = File(d, "noacl.hap"); Signer.hap(unsigned, emptyAcl, k, listOf("ohos.permission.CAMERA"), acls = emptyList())
+            java.nio.channels.FileChannel.open(emptyAcl.toPath()).use { ch ->
+                val i = Signer.inspect(ch, "noacl.hap"); assertTrue(i.signed); assertEquals("dev.msh.test", i.bundle) }
+            val fullBytes = String(fullAcl.readBytes(), Charsets.ISO_8859_1).filter { !it.isWhitespace() }
+            val emptyBytes = String(emptyAcl.readBytes(), Charsets.ISO_8859_1).filter { !it.isWhitespace() }
+            assertTrue("\"allowed-acls\":[\"ohos.permission.INTERNET\",\"ohos.permission.CAMERA\"]" in fullBytes)
+            assertTrue("\"allowed-acls\":[]" in emptyBytes)
+            assertEquals(contents(unsigned), contents(emptyAcl))
+
+            // .app with one STORED unsigned .hap and one DEFLATED signed .hsp
+            val appFile = File(d, "bundle.app"); val uBytes = unsigned.readBytes(); val sBytes = emptyAcl.readBytes()
+            ZipOutputStream(appFile.outputStream()).use { z ->
+                val stored = ZipEntry("entry-unsigned.hap").apply { method = ZipEntry.STORED; size = uBytes.size.toLong(); crc = CRC32().apply { update(uBytes) }.value }
+                z.putNextEntry(stored); z.write(uBytes); z.closeEntry()
+                val deflated = ZipEntry("sub/feature-signed.hsp").apply { method = ZipEntry.DEFLATED }
+                z.putNextEntry(deflated); z.write(sBytes); z.closeEntry()
+            }
+            val scratch = File(d, "scratch")
+            val mods = java.nio.channels.FileChannel.open(appFile.toPath()).use { Signer.inspectApp(it, scratch) }
+            assertEquals(2, mods.size)
+            assertEquals("entry-unsigned.hap", mods[0].name); assertFalse(mods[0].signed); assertEquals("dev.msh.test", mods[0].bundle)
+            assertEquals("feature-signed.hsp", mods[1].name); assertTrue(mods[1].signed); assertEquals("dev.msh.test", mods[1].bundle)
+            assertTrue(scratch.listFiles().orEmpty().isEmpty())
+        } finally { d.deleteRecursively() } }
+
+    @Test fun moduleDeviceTypes() { val d = File(System.getProperty("java.io.tmpdir"), "types-test-" + System.nanoTime()); d.mkdirs()
+        fun hap(name: String, module: String): File { val f = File(d, name); ZipOutputStream(f.outputStream()).use { z -> z.putNextEntry(ZipEntry("module.json")); z.write("""{"app":{"bundleName":"dev.msh.test"},"module":$module}""".toByteArray()); z.closeEntry() }; return f }
+        try {
+            val phone = hap("phone.hap", """{"name":"entry","deviceTypes":["phone","tablet"]}""")
+            val pc = hap("pc.hap", """{"name":"entry","deviceTypes":["2in1"]}""")
+            val both = hap("both.hap", """{"name":"entry","deviceTypes":["phone","2in1"],"requestPermissions":[{"name":"ohos.permission.CAMERA"}]}""")
+            val none = hap("none.hap", """{"name":"entry"}""")
+            val legacy = hap("legacy.hap", """{"name":"entry","deviceType":"phone"}""")
+            val generic = hap("generic.hap", """{"name":"entry","deviceTypes":["default"]}""")
+            val i = Signer.inspect(phone); assertEquals(listOf("phone", "tablet"), i.deviceTypes); assertTrue(i.runsOn("phone")); assertFalse(i.runsOn("2in1"))
+            assertTrue(Signer.inspect(pc).runsOn("2in1")); assertFalse(Signer.inspect(pc).runsOn("phone"))
+            val b = Signer.inspect(both); assertTrue(b.runsOn("phone") && b.runsOn("2in1")); assertEquals(listOf("ohos.permission.CAMERA"), b.permissions)
+            assertTrue(Signer.inspect(none).runsOn("phone") && Signer.inspect(none).runsOn("2in1")); assertTrue(Signer.inspect(legacy).runsOn("phone"))
+            assertTrue(Signer.inspect(generic).runsOn("phone") && Signer.inspect(generic).runsOn("2in1"))
+            // the types survive inspectApp for STORED and DEFLATED entries
+            val app = File(d, "devices.app"); val wear = hap("wear.hap", """{"name":"entry","deviceTypes":["wearable"]}""")
+            ZipOutputStream(app.outputStream()).use { z -> for ((n, f) in listOf("phone.hap" to phone, "wear.hap" to wear)) { val bytes = f.readBytes(); val e = ZipEntry(n); if (n == "phone.hap") { e.method = ZipEntry.STORED; e.size = bytes.size.toLong(); e.crc = CRC32().apply { update(bytes) }.value }; z.putNextEntry(e); z.write(bytes); z.closeEntry() } }
+            val mods = java.nio.channels.FileChannel.open(app.toPath()).use { Signer.inspectApp(it, File(d, "scratch")) }
+            assertEquals(listOf("phone", "tablet"), mods.first { it.name == "phone.hap" }.deviceTypes)
+            assertFalse(mods.first { it.name == "wear.hap" }.runsOn("phone"))
+            // Signer.select(): tablet falls back to phone modules when no tablet .hap is present, but prefers tablet .hap when available
+            val phoneOnly = Signer.inspect(hap("entry-phone.hap", """{"name":"entry","deviceTypes":["phone"]}"""))
+            val tabletOnly = Signer.inspect(hap("entry-tablet.hap", """{"name":"entry","deviceTypes":["tablet"]}"""))
+            val sharedHsp = Signer.inspect(hap("common.hsp", """{"name":"common","deviceTypes":["phone","tablet"]}"""))
+            val wearOnly = Signer.inspect(wear)
+            val pcOnly = Signer.inspect(pc)
+            assertEquals(setOf("p"), Signer.select("tablet", mapOf("p" to phoneOnly, "w" to wearOnly)).keys)
+            assertEquals(setOf("p", "h"), Signer.select("tablet", mapOf("p" to phoneOnly, "h" to sharedHsp, "w" to wearOnly)).keys)
+            assertEquals(setOf("t", "h"), Signer.select("tablet", mapOf("p" to phoneOnly, "t" to tabletOnly, "h" to sharedHsp, "w" to wearOnly)).keys)
+            assertTrue(Signer.select("tablet", mapOf("w" to wearOnly, "c" to pcOnly)).isEmpty())
+            assertEquals(setOf("p"), Signer.select("phone", mapOf("p" to phoneOnly, "t" to tabletOnly, "c" to pcOnly)).keys)
+            assertEquals(setOf("c"), Signer.select("2in1", mapOf("p" to phoneOnly, "t" to tabletOnly, "c" to pcOnly)).keys)
+        } finally { d.deleteRecursively() } }
 }

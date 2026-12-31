@@ -1,6 +1,7 @@
 // msh phone runtime: runs HarmonyOS' arm64 programs as ordinary processes of an Android app. No VM, no root.
 // Freestanding (no libc: it lives inside processes that have their own), general registers only (the entry does not save SIMD).
 #pragma once
+extern bool skip_dma_buf_names;
 typedef unsigned long u64; typedef long i64; typedef unsigned int u32; typedef int i32; typedef unsigned short u16; typedef unsigned char u8; typedef signed char i8;
 #define RT_BASE 0x2000000000ul   // link address; the seccomp filter lets calls from here through
 #define RT_END  0x2000400000ul
@@ -13,6 +14,6 @@ static inline bool eq(const char*a,const char*b){ while(*a&&*a==*b)a++,b++; retu
 static inline bool pre(const char*s,const char*p){ while(*p)if(*s++!=*p++)return false; return true; }
 void say(const char*f,...);                       // %s %d %x (64 bit)
 [[noreturn]] void die(const char*f,...);
-extern char root[256]; extern int rootlen; extern int trace;
+extern char root[256]; extern int rootlen; extern int trace; extern const char*prog; extern bool pac_trap;
 extern "C" i64 rt_sys(u64*x);                     // x[0..18] of the caller; the answer goes to x0
-int install_filter(); void install_sigsys();
+int install_filter(); void install_sigsys(); void install_sigill(); void lone_page();

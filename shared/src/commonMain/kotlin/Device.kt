@@ -3,7 +3,9 @@ package droidmony
 /** One HarmonyOS: a folder below the app's files with root/ (its file tree) and run/ (what the runtime makes), and its settings in devices/ID.conf. */
 class Device(val id: String, val conf: Settings) {
     val name get() = conf[Settings.NAME].ifEmpty { id }
+    val kind get() = conf[Settings.KIND]
     val pc get() = conf.pc
+    val lies get() = conf.lies
     /** The device whose system files this one borrows, or null. */
     val base get() = conf[Settings.BASE].ifEmpty { null }
 }
@@ -14,6 +16,24 @@ object Fleet {
     val old = listOf("msh" to "phone", "msh-pc" to "pc")
     private val rule = Regex("[a-z0-9][a-z0-9-]{0,30}")
     fun valid(id: String) = rule.matches(id)
+
+    /** The root folder of a runtime process, from the NUL-separated words of its /proc/<pid>/cmdline; null if it is not one of Droidmony's.
+     * A program inside HarmonyOS calls itself "msh" and gives its root next, as the runtime starts it ("+ROOT", or "+!ROOT" when tracing).
+     * The app starts the runtime itself as libmsh.so: `-d ROOT` for the helper, and ROOT for init, a command or a shell — after an optional "T<token>:", "+", "!" and "1" (runtime/main.cc). */
+    fun runtimeRoot(cmdline: String): String? {
+        val w = cmdline.split('\u0000')
+        var r = when {
+            w[0] == "msh" -> w.getOrNull(1) ?: return null
+            !w[0].endsWith("/libmsh.so") -> return null
+            w.getOrNull(1) == "-d" -> w.getOrNull(2) ?: return null
+            else -> w.getOrNull(1) ?: return null
+        }
+        if (r.startsWith("T")) { val i = r.indexOf(':'); if (i > 1 && r.substring(1, i).all { it.isDigit() }) r = r.substring(i + 1) }
+        r = r.removePrefix("+").removePrefix("!").removePrefix("1")
+        return r.takeIf { it.startsWith("/") }
+    }
+    /** The device folder of a runtime process: "d1" for .../files/d1/root. */
+    fun owner(cmdline: String): String? = runtimeRoot(cmdline)?.removeSuffix("/root")?.substringAfterLast('/')
 
     /** The next free folder. */
     fun fresh(taken: Collection<String>): String { var i = 1; while ("d$i" in taken) i++; return "d$i" }

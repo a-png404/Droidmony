@@ -27,4 +27,4 @@ private object Line : ServiceConnection { var end by mutableStateOf<IBinder?>(nu
     key(size) { AndroidView({ c -> SurfaceView(c).apply { holder.setFixedSize(size.width, size.height); holder.addCallback(object : SurfaceHolder.Callback {
         override fun surfaceCreated(h: SurfaceHolder) { }
         override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { if (w == size.width && hh == size.height) surface = h.surface }
-        override fun surfaceDestroyed(h: SurfaceHolder) { surface = null; Line.ask(3) { } } }) } }, modifier) } }
+        override fun surfaceDestroyed(h: SurfaceHolder) { val s = surface; if (s == null || s === h.surface) { surface = null; Line.ask(3) { } } /* else the view of the new size draws already */ } }) } }, modifier) } }

@@ -12,6 +12,7 @@
     <string name="create_a_container">建立容器</string>
     <string name="done">完成</string>
     <string name="welcome_to_droidmony">歡迎使用 Droidmony</string>
+    <string name="free_and_open_source_note">免費開源軟體 · %1$s</string>
     <string name="requirements">執行需求</string>
     <string name="what_it_takes_to_run">執行 HarmonyOS 需要符合以下條件。</string>
     <string name="chip">晶片</string>
@@ -19,10 +20,14 @@
     <string name="needs_12_or_newer">%1$s（需要：12 或更新版本）</string>
     <string name="kernel">核心</string>
     <string name="needs_4_19_or_newer">%1$s（需要：4.19 或更新版本）</string>
+    <string name="needs_6_gb_or_more">%1$s（需要：6 GB 或以上）</string>
     <string name="free_space">可用空間</string>
     <string name="needs">%1$s（需要：至少 %2$s）</string>
-    <string name="only_adreno_and_mali_are_supported">只有 Adreno（Snapdragon）以及 Mali-G310、G610、G710 及更新的 Mali、Immortalis GPU 才能顯示 HarmonyOS 的畫面。</string>
+    <string name="only_adreno_and_mali_are_supported">只有 Adreno（Snapdragon）、Mali-G76（麒麟 990）以及 Mali-G310、G610、G710 及更新的 Mali、Immortalis GPU 才能顯示 HarmonyOS 的畫面。</string>
     <string name="linux_4_19_or_newer">需要 4.19 或更新版本的核心。</string>
+    <string name="not_enough_memory">記憶體不足</string>
+    <string name="memory_too_low">至少需要 6 GB 記憶體。記憶體低於此容量的裝置在啟動 HarmonyOS 時會被 Android 強制結束。</string>
+    <string name="memory_tight">6 GB 記憶體執行 HarmonyOS 較吃緊，負載較高時可能會被 Android 結束。建議使用 8 GB 或以上。</string>
     <string name="creating_a_container_takes_make">建立容器需要 %1$s 可用空間。請先釋放空間。</string>
     <string name="lift_the_battery_limit">解除電池限制</string>
     <string name="android_stops_apps_to_save">Android 會為了省電而停止應用程式。如果受到限制，關閉螢幕或切換到其他應用程式時，HarmonyOS 也會停止。</string>
@@ -65,6 +70,13 @@
     <string name="n_2_the_switch">2. 開啟開關</string>
     <string name="if_the_switch_is_not">找不到開關時</string>
     <string name="developer_options_stay_on_switched">請保持「開發人員選項」開啟。關閉後限制會恢復。若僅以 adb 的 device_config 變更，即使限制已解除，這裡仍會顯示「受限制」。</string>
+    <string name="adb_expected_output_note">執行成功會依序輸出 false 與 2147483647。若出現權限錯誤，表示系統攔截了寫入；部分機型套用後需重開機生效。</string>
+    <string name="adb_hint_oplus">OPPO / OnePlus / realme：請先將系統語言暫時切換為英文，於開發人員選項開啟「Disable permission monitoring（停用權限監控）」後再執行指令，完成後可切回原語言。</string>
+    <string name="adb_hint_xiaomi">小米 / Redmi / POCO：請於開發人員選項開啟「USB 偵錯（安全設定）」，否則系統會拒絕寫入設定。</string>
+    <string name="adb_hint_huawei">華為 / 榮耀：請於開發人員選項開啟「僅充電模式下允許 ADB 偵錯」，否則連線維持僅充電時 ADB 指令不會生效。</string>
+    <string name="adb_hint_vivo">vivo / iQOO：若執行時出現權限遭拒，請先於開發人員選項開啟 USB 安全權限。</string>
+    <string name="current_setting_value">目前偵測到的設定值</string>
+    <string name="not_set">未設定</string>
     <string name="copy">複製</string>
     <string name="with_adb_from_a_computer">在電腦上使用 adb 變更</string>
     <string name="copy_the_command">複製指令</string>
@@ -218,6 +230,7 @@
     <string name="no_hap_inside">其中沒有 HAP</string>
     <string name="packages_without_a_signature_need">若要安裝未簽章的 HAP，請先關閉 HarmonyOS 後重新啟動</string>
     <string name="the_same_app_is_there">已安裝簽章不同的相同應用程式，請先解除安裝。</string>
+    <string name="harmonyos_could_not_ask_huawei">安裝前，此 HarmonyOS 會向 HUAWEI 確認裝置是否因遺失而被鎖定。由於沒有收到答覆，安裝被拒絕。</string>
     <string name="android_has_too_little_free">Android 可用空間不足。請先釋放至少 200 MB 空間後再重試。</string>
     <string name="a_file_the_container_needs">找不到容器所需的檔案。</string>
     <string name="the_files_droidmony_brings_cannot">無法讀取 Droidmony 內建的更新檔案，請重新安裝 Droidmony。</string>
@@ -227,6 +240,25 @@
     <string name="the_container_could_not_be">容器更新失敗</string>
     <string name="harmonyos_was_not_started_its">HarmonyOS 並未啟動，應用程式與資料仍完整保留。\n\n輕觸「重試」即可重新開始更新。</string>
     <string name="making_containers">建立容器</string>
+
+    <string name="download_and_save_package">下載並儲存安裝包</string>
+    <string name="local_firmware_packages">本機韌體安裝包</string>
+    <string name="local_firmware_packages_note">管理已快取的韌體包與未完成的續傳檔案</string>
+    <string name="firmware_cache_folder_note">儲存在 %1$s，卸載重裝後仍可保留</string>
+    <string name="keep_firmware_zip">保留韌體安裝包</string>
+    <string name="keep_firmware_zip_note">中斷後支援位元組級斷點續傳，並可供日後新建容器直接複用</string>
+    <string name="add_firmware_folder">加入掃描資料夾</string>
+    <string name="add_firmware_folder_note">授權讀取既有資料夾（例如 Download/Droidmony）</string>
+    <string name="no_local_firmware">尚無已儲存的韌體包</string>
+    <string name="no_local_firmware_note">可在下載時開啟「保留韌體安裝包」，或加入包含 update_full_base.zip 的資料夾。</string>
+    <string name="saved_firmware_list">已儲存的安裝包</string>
+    <string name="incomplete_downloads">未完成的下載（可續傳）</string>
+    <string name="resume_progress_line">已下載 %1$s / %2$s</string>
+    <string name="discard_partial_download">清除未完成的下載</string>
+    <string name="cached_firmware_found">已找到本機快取 %1$s，將直接解包無需重新下載。</string>
+    <string name="resume_available_notice">已下載 %1$s / %2$s，將從中斷處繼續下載。</string>
+    <string name="using_cached_package">使用本機快取</string>
+    <string name="switch_to_stream_install">改用串流安裝（可節省 %1$s）</string>
 
     <!-- ==== Page of a container ==== -->
 
@@ -336,12 +368,49 @@
     <string name="package_it">軟體包</string>
     <string name="upgrades">更新紀錄</string>
     <string name="there_has_been_no_upgrade">建立後未曾更新過。</string>
+    <string name="upgrade_details">更新內容</string>
+    <string name="what_has_changed">變更內容</string>
+    <string name="changed_system_files">已變更的系統檔案</string>
+    <string name="apps_data_and_settings_were">應用程式、資料與設定維持不變。</string>
+    <string name="no_list_of_files">沒有已變更檔案的紀錄</string>
+    <string name="which_files_an_upgrade_changes">自 Droidmony 0.1.1 的更新起會記錄已變更的檔案。</string>
+    <string name="no_file_has_changed">沒有變更任何系統檔案</string>
+    <string name="file_added">新增：%1$s</string>
+    <string name="file_changed">變更：%1$s</string>
+    <string name="file_removed">移除：%1$s</string>
+    <string name="area_gpu">GPU 驅動程式</string>
+    <string name="area_screen">畫面顯示</string>
+    <string name="area_sound">音訊</string>
+    <string name="area_video">影片播放</string>
+    <string name="area_camera">相機</string>
+    <string name="area_wifi">Wi-Fi</string>
+    <string name="area_sim">SIM 卡與行動網路</string>
+    <string name="area_security">安全晶片與解鎖</string>
+    <string name="area_mouse">滑鼠與觸控板</string>
+    <string name="area_library">C 函式庫</string>
+    <string name="area_start">啟動與服務</string>
+    <string name="area_recovery">復原模式</string>
 
     <!-- ==== Apps of a container ==== -->
 
     <string name="uninstall">要解除安裝嗎？</string>
     <string name="uninstall_apps">解除安裝</string>
     <string name="refresh">重新整理</string>
+    <string name="preload_apps">預裝應用程式</string>
+    <string name="preload_apps_note">加入華為裝置內建的第三方應用程式，例如淘寶和抖音</string>
+    <string name="preload_about">只從華為伺服器下載所選應用程式需要的部分，並保留原始簽章安裝。</string>
+    <string name="preload_made">清單日期：%1$s</string>
+    <string name="preload_zip">使用已儲存的 zip</string>
+    <string name="preload_zip_note">選擇 update_full_preload_….zip 後，其中的應用程式不需下載</string>
+    <string name="preload_zip_used">從所選 zip 讀取 %1$s 個應用程式</string>
+    <string name="preload_zip_unknown">Droidmony 的清單中沒有這個套件。</string>
+    <string name="preload_add">加入 %1$s 個 · %2$s</string>
+    <string name="preload_there">已安裝</string>
+    <string name="preload_failed">無法安裝：%1$s</string>
+    <string name="preload_which">要安裝哪些應用程式？</string>
+    <string name="preload_which_note">這些是華為裝置內建的第三方應用程式。也可以不選，直接繼續。</string>
+    <string name="preload_first">HarmonyOS 首次啟動完成後，Droidmony 會從華為伺服器下載所選應用程式並安裝。使用行動數據時，會等到連上 Wi-Fi 後再下載。</string>
+    <string name="preload_waiting">還有 %1$s 個所選應用程式尚未安裝。HarmonyOS 執行中且手機連上 Wi-Fi 時會自動安裝。</string>
     <string name="install_hap_apps">安裝 HAP</string>
     <string name="harmonyos_is_not_running">HarmonyOS 未在執行</string>
     <string name="its_own_bundle_manager_installs">應用程式由 HarmonyOS 本身的套件管理員安裝，因此需要先啟動它。</string>
@@ -462,6 +531,10 @@
     <string name="widest">最大</string>
     <string name="full_screen">全螢幕</string>
     <string name="also_beside_the_camera">鏡頭挖孔周圍也用於顯示</string>
+    <string name="camera_cutout">螢幕挖孔</string>
+    <string name="cutout_auto">跟隨手機</string>
+    <string name="cutout_center">居中挖孔</string>
+    <string name="cutout_none">無</string>
     <string name="glass">毛玻璃效果</string>
     <string name="full">完整</string>
     <string name="less">適中</string>
@@ -476,6 +549,9 @@
     <string name="microphone">麥克風</string>
     <string name="volume_keys_for_harmonyos">將音量鍵交給 HarmonyOS</string>
     <string name="its_volume_is_its_own">在 Android 音量範圍內使用獨立音量</string>
+    <string name="notifications_on_android">在 Android 上顯示通知</string>
+    <string name="notifications_on_android_note">HarmonyOS 的通知也會顯示為 Android 通知</string>
+    <string name="silent_notifications">%1$s（靜音）</string>
     <string name="time_system">時間</string>
     <string name="time_zone">時區</string>
     <string name="as_androids_system">與 Android 相同：%1$s</string>
@@ -507,6 +583,20 @@
 
     <string name="version_settings">版本 %1$s</string>
     <string name="start_the_last_container_with">開啟應用程式時啟動上次的容器</string>
+    <string name="update_droidmony">Droidmony 更新</string>
+    <string name="check_for_updates">檢查更新</string>
+    <string name="asking_github">正在查詢 GitHub</string>
+    <string name="this_is_the_newest_version">已是最新版本</string>
+    <string name="github_could_not_be_reached">無法連線至 GitHub</string>
+    <string name="check_when_the_app_starts">開啟應用程式時檢查</string>
+    <string name="see_what_is_new">檢視更新內容</string>
+    <string name="droidmony_is_available">Droidmony %1$s 已發布</string>
+    <string name="before_updating">更新前須知</string>
+    <string name="new_in_it">新增功能</string>
+    <string name="fixed_in_it">問題修復</string>
+    <string name="container_system">容器系統</string>
+    <string name="known_issues">已知問題</string>
+    <string name="updates_of_droidmony">Droidmony 更新</string>
     <string name="menu_over_harmonyos">HarmonyOS 畫面中的選單</string>
     <string name="if_three_fingers_already_do_settings">如果與 Android 的三指截圖等操作衝突，請選擇按鈕。按鈕可拖曳到任意位置。</string>
     <string name="open_it_with">開啟方式</string>
@@ -518,9 +608,12 @@
     <string name="limited_harmonyos_can_stop_with">受到限制。關閉螢幕後，HarmonyOS 可能會停止</string>
     <string name="limited_harmonyos_can_end_halfway">受到限制。HarmonyOS 可能會中途結束</string>
     <string name="name_of_the_wi_fi">Wi-Fi 名稱</string>
+    <string name="shizuku_not_installed">未安裝</string>
+    <string name="shizuku_not_running">未執行</string>
     <string name="all_in_androids_settings">在 Android 設定中檢視</string>
     <string name="about_droidmony">關於 Droidmony</string>
-    <string name="runs_harmonyos_own_programs_as">Droidmony 將 HarmonyOS 原本的程式作為 Android 應用程式的普通程序執行，不使用虛擬機，也不需要在 Android 上取得 root 權限。韌體屬於 HUAWEI，不包含在應用程式中。本應用程式並非由 HUAWEI 開發或認可。</string>
+    <string name="runs_harmonyos_own_programs_as">Droidmony 將 HarmonyOS 原本的程式作為 Android 應用程式的普通程序執行，不使用虛擬機，也不需要在 Android 上取得 root 權限。韌體屬於 HUAWEI，不包含在應用程式中。本應用程式並非由 HUAWEI 開發或認可。本軟體為免費開源軟體（AGPL-3.0），官方版本於 GitHub 免費發佈。</string>
+    <string name="unofficial_package">非官方套件名</string>
     <string name="licenses">授權條款</string>
     <string name="go_through_the_setup_again">重新進行初始設定</string>
 
@@ -569,6 +662,24 @@
     <string name="try_again_report">重試</string>
     <string name="upgrading_the_container">正在更新容器</string>
     <string name="harmonyos_system_files_are_being">正在更新 HarmonyOS 系統檔案，使其與 Droidmony %1$s 一致，應用程式與資料維持不變。\n\n完成後，HarmonyOS 會自動啟動。</string>
+    <string name="programs_and_steps">程序 %1$s · 步驟 %2$s/%3$s</string>
+    <string name="seconds_cpu_memory">%1$s 秒   CPU %2$s%%   %3$s</string>
+    <string name="the_container_will_be_upgraded">即將更新容器</string>
+    <string name="upgrade_begins_soon">HarmonyOS 系統檔案將會更新至與 Droidmony %1$s 一致，應用程式與資料維持不變。\n\n若取消，HarmonyOS 將不會啟動，並於下次啟動時再次詢問。</string>
+    <string name="tap_the_screen_to_cancel">輕觸螢幕即可取消</string>
+    <plurals name="begins_in_seconds">
+        <item quantity="other">%1$s 秒後開始</item>
+    </plurals>
+    <string name="harmonyos_could_not_be_started">無法啟動 HarmonyOS</string>
+    <string name="the_gpu_cannot_be_used">GPU 驅動程式不支援此手機的 GPU，因此無法繪製 HarmonyOS 畫面。較新版本的 Droidmony 可能會支援。</string>
+    <string name="the_gpu_driver_does_not">Droidmony 內建的 GPU 驅動程式不支援 %1$s 的 GPU。</string>
+    <string name="a_needed_program_keeps_ending">HarmonyOS 啟動所需的程序發生當機，因此已停止啟動。應用程式與資料仍完整保留。\n\n若每次啟動都發生此問題，請在容器的「記錄」頁面儲存所有記錄，並至 GitHub 回報。</string>
+    <string name="ended_with">%1$s 異常結束（%2$s）。</string>
+    <string name="android_ends_harmonyos_programs">Android 持續終止 HarmonyOS 的程序，因此已停止啟動。請在 Droidmony 設定中解除「程序數限制」後重試。</string>
+    <string name="was_ended_from_outside">%1$s 遭到強制終止（signal 9）。</string>
+    <string name="the_first_program_did_not">HarmonyOS 的第一個程序在系統啟動前便已結束。應用程式與資料仍完整保留。</string>
+    <string name="an_error_came_up_before">準備啟動 HarmonyOS 時發生錯誤。應用程式與資料仍完整保留。</string>
+    <string name="error_of_the_preparation">無法完成啟動準備。</string>
     <plurals name="of_files">
         <item quantity="other">%2$s / %1$s 個檔案</item>
     </plurals>
@@ -594,4 +705,28 @@
 
     <string name="pip_short">子母畫面</string>
     <string name="picture_in_picture">子母畫面</string>
+    <string name="inspecting_packages">正在檢查安裝包…</string>
+    <string name="package_signed">已簽章</string>
+    <string name="package_unsigned">未簽章（將在本機簽章）</string>
+    <string name="declared_permissions">宣告的權限（%1$s）</string>
+    <string name="no_permissions_requested">未要求額外權限</string>
+    <string name="grant_acl_permissions">授予套件宣告的 ACL 權限</string>
+    <string name="grant_acl_permissions_note">關閉後，本機簽章時僅授予一般權限。</string>
+    <string name="too_many_entries_in_app">.app 套件內模組過多</string>
+    <string name="skipped_modules_for_other_devices">已略過其他裝置的模組：%1$s</string>
+    <string name="no_module_runs_on_this_device">這些套件中沒有適用於此裝置（%1$s）的模組。</string>
+    <string name="send_from_browser">從電腦傳送（區域網路）</string>
+    <string name="send_from_browser_note">在同一 Wi-Fi 或熱點下透過瀏覽器上傳 .hap、.hsp 或 .app</string>
+    <string name="drop_hap_or_choose">將 .hap / .hsp / .app 拖放到此處，或點擊選擇檔案</string>
+    <string name="open_address_in_browser">在瀏覽器開啟（點擊複製網址）</string>
+    <string name="lan_closes_in">%1$s 後自動關閉</string>
+    <string name="no_lan_address">未偵測到區域網路或熱點 IPv4。請連接 Wi-Fi、開啟熱點，或使用 adb forward 連線 127.0.0.1。</string>
+    <string name="uploading_package">正在接收 %1$s…</string>
+    <string name="received_packages">已接收（%1$s）</string>
+    <string name="lan_url_copied">已複製網址到剪貼簿</string>
+    <string name="droidmony_in_harmonyos">Droidmony Tools</string>
+    <string name="droidmony_in_harmonyos_note">在 HarmonyOS 內安裝套件、修改系統檔案。點一下即可下載（%1$s）並安裝</string>
+    <string name="droidmony_in_harmonyos_there">已安裝，點一下即可開啟</string>
+    <string name="this_name_is_reserved">%1$s 是 Droidmony 自身應用程式的名稱</string>
+    <string name="there_is_already_one">已有同名項目</string>
 </resources>

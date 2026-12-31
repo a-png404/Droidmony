@@ -2,6 +2,7 @@
 // Wi-Fi: Android has gone to a network HarmonyOS has never seen: it is made known and joined (drivers/wifi says yes to the one Android is on). Each change is acted on once, so what is switched off in HarmonyOS stays off.
 // SIM: mobile data belongs to the card that Android uses for it.
 // Brightness: the one of Android.
+// Turning: HarmonyOS' own lock is told to the app of a tablet, which has made the file for it (1: shut, 0: open).
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <net/if.h>
@@ -25,7 +26,10 @@ static int bright(unsigned n){ static long me[256]; static _Bool(*set)(void*,uns
 static void*light(void*x){ const char*p="/dev/msh/brightness"; int in=inotify_init1(IN_CLOEXEC),had=0,no=0; while(inotify_add_watch(in,p,IN_CLOSE_WRITE)<0)sleep(2);
   for(;;){ char b[8]; int f=open(p,O_RDONLY|O_CLOEXEC); long l=f<0?-1:read(f,b,7); if(f>=0)close(f); int n=l>0?(b[l]=0,atoi(b)):0; if(n>0&&n!=had){ int e=bright((unsigned)n); if(e<0)return 0; if(!e){ if(++no%30==1)printf("msh_follow: the brightness is not taken yet\n"); sleep(1); continue; } if(!had)printf("msh_follow: brightness %d\n",n); had=n; no=0; }
     struct inotify_event e; if(read(in,&e,sizeof e)<=0)sleep(1); } }
-int main(void){ pthread_t t;  char seen[40]="",now[40],b[8]; int quiet=0,slot=-1,tries=0,asked=0; freopen("/dev/kmsg","w",stdout); setvbuf(stdout,0,_IOLBF,0); pthread_create(&t,0,light,0);
+static void*turning(void*x){ int f=open("/dev/msh/orientationlock",O_RDWR|O_CLOEXEC); if(f<0)return 0; void*l=lib("libdm.z.so"); if(!l)return 0;
+  void*(*get)(void)=(void*(*)(void))dlsym(l,"_ZN4OHOS5Rosen13ScreenManager11GetInstanceEv"); int(*is)(void*,_Bool*)=(int(*)(void*,_Bool*))dlsym(l,"_ZN4OHOS5Rosen13ScreenManager22IsScreenRotationLockedERb"); if(!get||!is){ printf("msh_follow: no way to ask for the turning\n"); return 0; }
+  for(void*me=get();;usleep(500000)){ _Bool shut=1; if(is(me,&shut))continue; char now=shut?'1':'0',had=0; if(pread(f,&had,1,0)==1&&had==now)continue; /* the app empties it when it starts anew */ if(pwrite(f,&now,1,0)==1)printf("msh_follow: turning is %s\n",shut?"locked":"free"); } }
+int main(void){ pthread_t t;  char seen[40]="",now[40],b[8]; int quiet=0,slot=-1,tries=0,asked=0; freopen("/dev/kmsg","w",stdout); setvbuf(stdout,0,_IOLBF,0); pthread_create(&t,0,light,0); pthread_create(&t,0,turning,0);
   for(int t=0;;t++,sleep(2)){ if(t>12){ /* at the start HarmonyOS joins by itself what the app has written into its list */ if(!value("/dev/msh/wifi","ssid",now,40))now[0]=0; if(strcmp(now,seen)){ strcpy(seen,now); quiet=tries=0; } else if(now[0]&&tries<3){ if(linked())tries=3; else if(++quiet>=4){ quiet=0; tries=join(now)?tries+1:3; } } }
     int k=value("/dev/msh/sim1","data",b,8)&&*b=='1'; if(k!=slot&&value("/dev/msh/sim","data",b,8)&&(!data(k)||++asked==15)){ slot=k; asked=0; } // the telephony service comes up later than this; a version without a place for cards never answers
   } }

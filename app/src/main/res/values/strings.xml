@@ -12,6 +12,8 @@
     <string name="create_a_container">Create a container</string>
     <string name="done">Done</string>
     <string name="welcome_to_droidmony">Welcome to Droidmony</string>
+    <!-- %1$s: repository URL without https://, such as github.com/NarYuki/Droidmony -->
+    <string name="free_and_open_source_note">Free and open source · %1$s</string>
     <string name="requirements">Requirements</string>
     <string name="what_it_takes_to_run">What it takes to run HarmonyOS.</string>
     <string name="chip">Chip</string>
@@ -22,11 +24,16 @@
     <string name="kernel">Kernel</string>
     <!-- %1$s: version of the kernel -->
     <string name="needs_4_19_or_newer">%1$s · needs 4.19 or newer</string>
+    <!-- %1$s: amount of memory, like 8 GB -->
+    <string name="needs_6_gb_or_more">%1$s · needs 6 GB or more</string>
     <string name="free_space">Free space</string>
     <!-- %1$s: free space, like 20 GB; %2$s: space that is needed -->
     <string name="needs">%1$s · needs %2$s</string>
-    <string name="only_adreno_and_mali_are_supported">HarmonyOS can only draw its screen on Adreno (Snapdragon) and newer Mali or Immortalis GPUs, from Mali-G310, G610 and G710 on.</string>
+    <string name="only_adreno_and_mali_are_supported">HarmonyOS can only draw its screen on Adreno (Snapdragon), Mali-G76 (Kirin 990), and newer Mali or Immortalis GPUs from Mali-G310, G610 and G710 on.</string>
     <string name="linux_4_19_or_newer">Linux 4.19 or newer is needed.</string>
+    <string name="not_enough_memory">Not enough memory</string>
+    <string name="memory_too_low">At least 6 GB of RAM is needed. On phones with less memory, Android closes Droidmony while HarmonyOS is starting.</string>
+    <string name="memory_tight">6 GB of RAM is tight for HarmonyOS, and Android may close it under load. 8 GB or more is recommended.</string>
     <!-- %1$s: a size, like 7 GB -->
     <string name="creating_a_container_takes_make">Creating a container takes %1$s. Make some space first.</string>
     <string name="lift_the_battery_limit">Lift the battery limit</string>
@@ -70,6 +77,13 @@
     <string name="n_2_the_switch">2. The switch</string>
     <string name="if_the_switch_is_not">If the switch is not there</string>
     <string name="developer_options_stay_on_switched">Developer options stay on: switched off, Android sets the limit again. A limit lifted with device_config alone is not shown here.</string>
+    <string name="adb_expected_output_note">When it succeeds, the command prints false and 2147483647. If an error appears, Android blocked the write; some devices also need a reboot.</string>
+    <string name="adb_hint_oplus">OPPO / OnePlus / realme: temporarily switch the system language to English, enable “Disable permission monitoring” in Developer options, run the command, then switch back.</string>
+    <string name="adb_hint_xiaomi">Xiaomi / Redmi / POCO: enable “USB debugging (Security settings)” in Developer options, or Android will reject settings put global.</string>
+    <string name="adb_hint_huawei">HUAWEI / HONOR: enable “Allow ADB debugging in charge only mode” in Developer options, or USB stays charge-only and ADB commands will not apply.</string>
+    <string name="adb_hint_vivo">vivo / iQOO: if ADB reports permission denied, enable “USB debugging (Security settings)” in Developer options first.</string>
+    <string name="current_setting_value">Current setting read by app</string>
+    <string name="not_set">not set</string>
     <string name="copy">Copy</string>
     <string name="with_adb_from_a_computer">With adb, from a computer</string>
     <string name="copy_the_command">Copy the command</string>
@@ -239,6 +253,7 @@
     <string name="no_hap_inside">No HAP inside</string>
     <string name="packages_without_a_signature_need">Packages without a signature need HarmonyOS to be started once more</string>
     <string name="the_same_app_is_there">The same app is there with another signature: uninstall it first.</string>
+    <string name="harmonyos_could_not_ask_huawei">Before installing, this HarmonyOS asks HUAWEI whether the device is locked as lost. It got no answer, so it refused.</string>
     <string name="android_has_too_little_free">Android has too little free space. Make room for at least 200 MB, then try again.</string>
     <string name="a_file_the_container_needs">A file the container needs is missing.</string>
     <string name="the_files_droidmony_brings_cannot">The files Droidmony brings cannot be read. Install Droidmony again.</string>
@@ -249,6 +264,25 @@
     <string name="the_container_could_not_be">The container could not be upgraded</string>
     <string name="harmonyos_was_not_started_its">HarmonyOS was not started. Its apps and data are still there.\n\n“Try again” starts the upgrade from the beginning.</string>
     <string name="making_containers">Making containers</string>
+
+    <string name="download_and_save_package">Download and save package</string>
+    <string name="local_firmware_packages">Local firmware packages</string>
+    <string name="local_firmware_packages_note">Manage cached update packages and incomplete downloads</string>
+    <string name="firmware_cache_folder_note">Saved in %1$s so packages survive reinstalls</string>
+    <string name="keep_firmware_zip">Keep firmware package</string>
+    <string name="keep_firmware_zip_note">Supports byte-level resume on interruption and reuse across containers</string>
+    <string name="add_firmware_folder">Add folder to scan</string>
+    <string name="add_firmware_folder_note">Grant read access to an existing folder such as Download/Droidmony</string>
+    <string name="no_local_firmware">No saved firmware packages</string>
+    <string name="no_local_firmware_note">Turn on “Keep firmware package” during download, or add a folder containing update_full_base.zip.</string>
+    <string name="saved_firmware_list">Saved packages</string>
+    <string name="incomplete_downloads">Incomplete downloads (resumable)</string>
+    <string name="resume_progress_line">%1$s of %2$s downloaded</string>
+    <string name="discard_partial_download">Discard incomplete download</string>
+    <string name="cached_firmware_found">Found cached %1$s — will unpack directly without re-downloading.</string>
+    <string name="resume_available_notice">Downloaded %1$s of %2$s — will resume from where it stopped.</string>
+    <string name="using_cached_package">Cached on phone</string>
+    <string name="switch_to_stream_install">Switch to streaming install (saves %1$s)</string>
 
     <!-- ==== Page of a container ==== -->
 
@@ -395,6 +429,26 @@
     <string name="uninstall">Uninstall?</string>
     <string name="uninstall_apps">Uninstall</string>
     <string name="refresh">Refresh</string>
+    <string name="preload_apps">Preinstalled apps</string>
+    <string name="preload_apps_note">Add the apps of other makers that HUAWEI\'s devices come with, such as Taobao and Douyin</string>
+    <string name="preload_about">Only the parts for the chosen apps are downloaded from HUAWEI\'s server. They are installed with their original signature.</string>
+    <!-- %1$s: a date -->
+    <string name="preload_made">List of %1$s</string>
+    <string name="preload_zip">Use a zip you have</string>
+    <string name="preload_zip_note">Apps that are in the chosen update_full_preload_….zip are not downloaded</string>
+    <!-- %1$s: a number -->
+    <string name="preload_zip_used">%1$s apps are read from the chosen zip</string>
+    <string name="preload_zip_unknown">Droidmony does not know this package.</string>
+    <!-- %1$s: a number; %2$s: a size, like 120 MB -->
+    <string name="preload_add">Add %1$s · %2$s</string>
+    <string name="preload_there">Installed</string>
+    <!-- %1$s: names of apps -->
+    <string name="preload_failed">Could not be installed: %1$s</string>
+    <string name="preload_which">Which apps do you want?</string>
+    <string name="preload_which_note">Apps of other makers that HUAWEI\'s devices come with. You can go on without choosing any.</string>
+    <string name="preload_first">When HarmonyOS has started for the first time, Droidmony downloads the chosen apps from HUAWEI\'s server and installs them. Over mobile data it waits for Wi-Fi.</string>
+    <!-- %1$s: how many -->
+    <string name="preload_waiting">%1$s chosen apps are not installed yet. They are installed when HarmonyOS runs and the phone is on Wi-Fi.</string>
     <string name="install_hap_apps">Install HAP</string>
     <string name="harmonyos_is_not_running">HarmonyOS is not running</string>
     <string name="its_own_bundle_manager_installs">Its own bundle manager installs the apps, so it has to run.</string>
@@ -526,6 +580,10 @@
     <string name="widest">Widest</string>
     <string name="full_screen">Full screen</string>
     <string name="also_beside_the_camera">Also beside the camera</string>
+    <string name="camera_cutout">Camera cutout</string>
+    <string name="cutout_auto">Phone</string>
+    <string name="cutout_center">Center hole</string>
+    <string name="cutout_none">None</string>
     <string name="glass">Glass</string>
     <string name="full">Full</string>
     <string name="less">Less</string>
@@ -542,6 +600,9 @@
     <string name="microphone">Microphone</string>
     <string name="volume_keys_for_harmonyos">Volume keys for HarmonyOS</string>
     <string name="its_volume_is_its_own">Its volume is its own, within Android\'s</string>
+    <string name="notifications_on_android">Notifications on Android</string>
+    <string name="notifications_on_android_note">HarmonyOS\' notifications appear among Android\'s</string>
+    <string name="silent_notifications">%1$s, silent</string>
     <string name="time_system">Time</string>
     <string name="time_zone">Time zone</string>
     <!-- %1$s: name of a time zone -->
@@ -603,9 +664,13 @@
     <string name="limited_harmonyos_can_stop_with">Limited: HarmonyOS can stop with the screen off</string>
     <string name="limited_harmonyos_can_end_halfway">Limited: HarmonyOS can end halfway</string>
     <string name="name_of_the_wi_fi">Name of the Wi-Fi</string>
+    <string name="shizuku" translatable="false">Shizuku</string>
+    <string name="shizuku_not_installed">Not installed</string>
+    <string name="shizuku_not_running">Not running</string>
     <string name="all_in_androids_settings">All in Android\'s settings</string>
     <string name="about_droidmony">About Droidmony</string>
-    <string name="runs_harmonyos_own_programs_as">Runs HarmonyOS\' own programs as ordinary processes of an Android app: no virtual machine, no root. The firmware is HUAWEI\'s and not part of the app. Not made or endorsed by HUAWEI.</string>
+    <string name="runs_harmonyos_own_programs_as">Runs HarmonyOS\' own programs as ordinary processes of an Android app: no virtual machine, no root. The firmware is HUAWEI\'s and not part of the app. Not made or endorsed by HUAWEI. Free and open-source software (AGPL-3.0); official builds are free on GitHub.</string>
+    <string name="unofficial_package">Unofficial package</string>
     <string name="licenses">Licenses</string>
     <string name="go_through_the_setup_again">Go through the setup again</string>
 
@@ -709,5 +774,30 @@
     <string name="that_did_not_work">That did not work: %1$s</string>
     <string name="deleting_recovery">Deleting…</string>
     <string name="droidmony_recovery">Droidmony recovery</string>
-
+    <string name="inspecting_packages">Checking packages…</string>
+    <string name="package_signed">Signed</string>
+    <string name="package_unsigned">Unsigned (will be signed on phone)</string>
+    <string name="declared_permissions">Declared permissions (%1$s)</string>
+    <string name="no_permissions_requested">No special permissions requested</string>
+    <string name="grant_acl_permissions">Grant declared ACL permissions</string>
+    <string name="grant_acl_permissions_note">Turn off to grant normal permissions only when Droidmony signs this package.</string>
+    <string name="too_many_entries_in_app">Too many packages inside the .app archive</string>
+    <!-- %1$s: comma-separated filenames of skipped modules -->
+    <string name="skipped_modules_for_other_devices">Skipped modules for other devices: %1$s</string>
+    <!-- %1$s: HarmonyOS device type, such as phone, tablet or 2in1 -->
+    <string name="no_module_runs_on_this_device">None of the packages contains a module for this device (%1$s).</string>
+    <string name="send_from_browser">Send from computer (LAN)</string>
+    <string name="send_from_browser_note">Upload .hap, .hsp or .app files from a browser on the same Wi-Fi or hotspot</string>
+    <string name="drop_hap_or_choose">Drop .hap / .hsp / .app files here, or tap to choose</string>
+    <string name="open_address_in_browser">Open in browser (tap to copy)</string>
+    <string name="lan_closes_in">Closes automatically in %1$s</string>
+    <string name="no_lan_address">No Wi-Fi or hotspot IPv4 found. Connect to Wi-Fi, enable hotspot, or use adb forward on 127.0.0.1.</string>
+    <string name="uploading_package">Receiving %1$s…</string>
+    <string name="received_packages">Received (%1$s)</string>
+    <string name="lan_url_copied">Address copied to clipboard</string>
+    <string name="droidmony_in_harmonyos">Droidmony Tools</string>
+    <string name="droidmony_in_harmonyos_note">Install packages and change system files from inside HarmonyOS. Tap to download (%1$s) and install it</string>
+    <string name="droidmony_in_harmonyos_there">Installed; tap to open</string>
+    <string name="this_name_is_reserved">%1$s is the name of Droidmony\'s own app</string>
+    <string name="there_is_already_one">There is already something with this name</string>
 </resources>
