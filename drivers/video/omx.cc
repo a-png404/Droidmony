@@ -5,6 +5,9 @@
 #include <stdarg.h>
 #define LOG(l,...) HiLogPrint(3,l,0xD001400,"mshvideo",__VA_ARGS__)
 typedef int64_t i64;
+// temporary diagnosis: decoder state to a file, to see where a stalled film waits
+static void flog(const char*f,...){ char b[256]; va_list a; va_start(a,f); int k=vsnprintf(b,sizeof b,f,a); va_end(a); if(k<=0)return; int fd=open("/data/log/mshvid.log",O_WRONLY|O_CREAT|O_APPEND,0666); if(fd>=0){ ssize_t w=write(fd,b,k<(int)sizeof b?k:(int)sizeof b); (void)w; close(fd);} }
+static i64 nowms(){ timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return (i64)t.tv_sec*1000+t.tv_nsec/1000000; }
 #include "video.h"
 enum : u32 { OK=0, BadName=0x80001003, BadParam=0x80001005, NotImpl=0x80001006, NoRes=0x80001000, BadIndex=0x8000101A, NoMore=0x8000100E, BadState=0x80001018 };
 enum { Loaded=1, Idle=2, Executing=3, Pause=4 }; enum { cState, cFlush, cDisable, cEnable }; enum { evDone, evError, evMark, evPort }; enum { fEOS=1, fCORRUPT=8, fSYNC=0x20, fCONFIG=0x80 };
@@ -23,6 +26,7 @@ enum { PHONE=1 };
 static u32 next_id=1;
 struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIALIZER; pthread_cond_t cv; pthread_t th; bool stop=false; Calls cb{}; int st=Loaded,want=Loaded; PortDef port[2]; u32 have[2]={0,0}; bool changing=false,eos_in=false,eos_out=false,broken=false; Ring<Cmd,64> cmds; Ring<Hdr*,64> in,out; int ready=0,inflight=0; u32 crop[2]={0,0}; u64 nin=0,nout=0;
   // making films: what the system asked for, and the times of the pictures inside (the chip gets microseconds, the system may count in nanoseconds)
+  i64 lastlog=0,lastout=0;
   u32 bitrate=10000000,control=1,gop=60,aspects=0; bool set=false,key=false,even=false; u32 kept[8][64]; u32 nkept=0; Ring<i64,128> times;
   bool encoder(){ VMsg q; memset(&q,0,sizeof q); q.op=V_SET; q.w=(int)port[0].w; q.h=(int)port[0].h; q.color=port[0].color; q.size=bitrate; q.uv=port[0].rate; q.stride=(int)gop; q.wait=(int)control; q.ready=(int)aspects; q.flags=key; key=false; set=true; return v.ask(q)&&q.status>=0; }
   // The system counts in nanoseconds or in microseconds, from the start of the machine or of the film, and does not say which. Pictures of one film are never a second apart, so a step of a million is nanoseconds
@@ -51,14 +55,15 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
     case cFlush: { flush_host(); for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u)giveback((int)p); for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u)event(evDone,cFlush,p); if(c.p==~0u)event(evDone,cFlush,~0u); break; }
     case cDisable: for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u){ port[p].enabled=0; giveback((int)p); pthread_mutex_lock(&m); while(!stop&&have[p])wait(); pthread_mutex_unlock(&m); event(evDone,cDisable,p); } break;
     case cEnable: for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u){ port[p].enabled=1; pthread_mutex_lock(&m); while(!stop&&st!=Loaded&&!full((int)p))wait(); pthread_mutex_unlock(&m); if(p)changing=false; event(evDone,cEnable,p); } break; } }
-  void shape(const Ans&a){ if(!a.w||!a.h)return; crop[0]=a.w; crop[1]=a.h; if((a.w!=port[1].w||a.h!=port[1].h)&&!changing){ LOG(4,"size %{public}ux%{public}u -> %{public}ux%{public}u",port[1].w,port[1].h,a.w,a.h); set_size(1,a.w,a.h); changing=true; event(evPort,1,0); } }
+  void shape(const Ans&a){ if(!a.w||!a.h)return; crop[0]=a.w; crop[1]=a.h; if((a.w!=port[1].w||a.h!=port[1].h)&&!changing){ LOG(4,"size %{public}ux%{public}u -> %{public}ux%{public}u",port[1].w,port[1].h,a.w,a.h); flog("t=%lld shape id=%u %ux%u->%ux%u\n",(long long)nowms(),id,port[1].w,port[1].h,a.w,a.h); set_size(1,a.w,a.h); changing=true; event(evPort,1,0); } }
   void set_size(int p,u32 w,u32 h){ PortDef&d=port[p]; d.w=w; d.h=h; if((p!=0)!=k->enc){ d.stride=(int)w; d.slice=h; d.bufsize=w*h*3/2; } else { u32 z=w*h*3/4; if(z<(1u<<20))z=1u<<20; z=(z+4095)&~4095u; if(d.bufsize<z)d.bufsize=z; } }
   void work(){ prctl_name(); pthread_mutex_lock(&m); while(!stop){
       if(!cmds.empty()){ Cmd c=cmds.get(); pthread_mutex_unlock(&m); command(c); pthread_mutex_lock(&m); continue; }
       bool run=st==Executing&&!broken;
+      { i64 now=nowms(); if(!k->enc&&now-lastlog>=500){ lastlog=now; flog("t=%lld st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu\n",(long long)now,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout); } }
       if(k->enc){ if(!run||!film())wait(); continue; }
       if(run&&!out.empty()&&!changing&&port[1].enabled&&!eos_out&&(ready>0||inflight>0||eos_in)){ Hdr*h=out.v[out.t%64]; pthread_mutex_unlock(&m); auto*bh=(BufferHandle*)h->buf;
-        Ans a={-1}; if(bh&&bh->fd>=0)a=picture(bh,eos_in,in.empty()); if(a.status<0){ LOG(6,"no picture: %{public}d",a.pad); pthread_mutex_lock(&m); broken=true; pthread_mutex_unlock(&m); event(evError,NoRes,0); pthread_mutex_lock(&m); continue; } if(!a.status)shape(a); pthread_mutex_lock(&m);
+        Ans a={-1}; if(bh&&bh->fd>=0)a=picture(bh,eos_in,in.empty()); if(a.status!=1){ i64 now=nowms(); if(now-lastout>=400){ lastout=now; flog("t=%lld out id=%u st=%d ready=%d inflight=%d pad=%d outN=%u inN=%u\n",(long long)now,id,a.status,a.ready,a.inflight,a.pad,out.n(),in.n()); } } if(a.status<0){ LOG(6,"no picture: %{public}d",a.pad); pthread_mutex_lock(&m); broken=true; pthread_mutex_unlock(&m); event(evError,NoRes,0); pthread_mutex_lock(&m); continue; } if(!a.status)shape(a); pthread_mutex_lock(&m);
          ready=a.ready; inflight=a.inflight; if(a.status==1||a.status==2){ out.get(); pthread_mutex_unlock(&m); h->off=0; h->ts=a.pts; h->flags=0; h->filled=a.status==1?(u32)bh->size:0; if(a.status==2){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); } else if(!nout++)LOG(4,"first picture"); done(1,h); pthread_mutex_lock(&m); continue; } }
       if(run&&!in.empty()&&!eos_in&&ready+inflight<12){ Hdr*h=in.v[in.t%64]; pthread_mutex_unlock(&m); Ans a{}; if(h->filled){ a=ask(V_IN,h->buf+h->off,h->filled,(u64)h->ts,h->flags); } pthread_mutex_lock(&m); if(a.status==3){ ready=a.ready; inflight=a.inflight; nap(); continue; } in.get(); pthread_mutex_unlock(&m); nin++; bool e=h->flags&fEOS; h->filled=0; pthread_mutex_lock(&m); if(a.w||a.inflight){ ready=a.ready; inflight=a.inflight; } if(e)eos_in=true; pthread_mutex_unlock(&m); done(0,h); if(a.status<0){ LOG(6,"decoding failed: %{public}d",a.pad); event(evError,NoRes,0); broken=true; } shape(a); pthread_mutex_lock(&m); continue; }
       if(run&&(inflight>0||eos_in)&&!eos_out&&!out.empty())nap(); else wait(); } pthread_mutex_unlock(&m); ask(V_CLOSE); }
