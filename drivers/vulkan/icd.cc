@@ -6,6 +6,7 @@
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_icd.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include "link.h"
 #include "devices.h"
 extern "C" int HiLogPrint(int type,int level,unsigned domain,const char*tag,const char*fmt,...);
@@ -40,14 +41,19 @@ static const VkBaseInStructure for_screen={(VkStructureType)1000999001,nullptr};
 static VkResult import(VkDevice d,const BufferHandle*h,const void*next,VkDeviceMemory*o){ const int fd=h->fd; VkBaseInStructure mark=for_screen; int fmt=h->format; if(mali&&d_screen((u32)fmt,h->usage)){ mark.pNext=(const VkBaseInStructure*)next; next=&mark; } off_t n=lseek(fd,0,SEEK_END); u32 bits=fd_types(d,fd); int c=fcntl(fd,F_DUPFD_CLOEXEC,0); if(n<=0||!bits||c<0){ if(c>=0)close(c); return VK_ERROR_INVALID_EXTERNAL_HANDLE; } VkImportMemoryFdInfoKHR im={VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR,next,VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,c}; VkMemoryAllocateInfo a={VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,&im,(VkDeviceSize)n,(u32)__builtin_ctz(bits)}; VkResult r=D(vkAllocateMemory)(d,&a,nullptr,o); if(r){ close(c); LOG(6,"import of %{public}lld bytes: %{public}d",(long long)n,r); } return r; }
 API VkResult x_vkAllocateMemory(VkDevice d,const VkMemoryAllocateInfo*a,const VkAllocationCallbacks*c,VkDeviceMemory*o){ if(auto*im=(const VkImportNativeBufferInfoOHOS*)find(a->pNext,VK_STRUCTURE_TYPE_IMPORT_NATIVE_BUFFER_INFO_OHOS)){ BufferHandle*h=handle_of(im->buffer); if(!h)return VK_ERROR_INVALID_EXTERNAL_HANDLE; Without w(a->pNext); return import(d,h,w.head,o); } Without w(a->pNext); VkMemoryAllocateInfo k=*a; k.pNext=w.head; return D(vkAllocateMemory)(d,&k,c,o); }
 // ---- pictures ----
+// temporary diagnosis: YUV pictures created/destroyed and release signals
+static bool yuvcode(int f){ return f==24||f==25||f==28||f==29||f==35||f==36; }
+static void rlog(const char*f,...){ char b[192]; va_list a; va_start(a,f); int k=vsnprintf(b,sizeof b,f,a); va_end(a); if(k<=0)return; int fdx=open("/data/log/mshvk_dbg.log",O_WRONLY|O_CREAT|O_APPEND,0666); if(fdx>=0){ ssize_t w=write(fdx,b,k<(int)sizeof b?k:(int)sizeof b); (void)w; close(fdx);} }
 // A picture for a HarmonyOS buffer that is only named when the memory comes: its rows are those of the buffer this thread asked about just before
 static __thread struct { int w,h; u32 stride; } asked;
 API VkResult x_vkCreateImage(VkDevice d,const VkImageCreateInfo*ci,const VkAllocationCallbacks*c,VkImage*o){ auto*nb=(const VkNativeBufferOHOS*)find(ci->pNext,ST_NATIVE_BUFFER); auto*ex=(const VkExternalMemoryImageCreateInfo*)find(ci->pNext,VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO); int ext=ext_of(ci->pNext); bool shared=nb||ext||(ex&&(ex->handleTypes&VK_EXTERNAL_MEMORY_HANDLE_TYPE_OH_NATIVE_BUFFER_BIT_OHOS))||find(ci->pNext,ST_SWAPCHAIN_IMAGE); if(!shared)return D(vkCreateImage)(d,ci,c,o); // not DMA_BUF images: Mesa Zink's YUV video frames carry their own plane offsets
   const BufferHandle*h=nb?nb->handle:nullptr; VkImageCreateInfo k=*ci; int fmt=h?h->format:ext; if(k.format==VK_FORMAT_UNDEFINED)k.format=vkfmt(fmt); bool yuv3=k.format==VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM; bool yuv=yuv3||k.format==VK_FORMAT_G8_B8R8_2PLANE_420_UNORM||k.format==VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16;
   u32 px=yuv?(k.format==VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16?2:1):pixel(k.format); u64 st=h?(u64)h->stride:yuv?(k.extent.width*px+255)&~255ull:asked.w==(int)k.extent.width&&asked.h==(int)k.extent.height&&asked.stride>=k.extent.width*px?asked.stride:d_row(k.extent.width*px,px); u64 ah=(k.extent.height+1)&~1ull; VkSubresourceLayout pls[3]; memset(pls,0,sizeof pls); pls[0].rowPitch=st; if(yuv3){ pls[1].rowPitch=pls[2].rowPitch=st/2; pls[1].offset=st*ah; pls[2].offset=st*ah+(st/2)*(ah/2); } else { pls[1].rowPitch=st; pls[1].offset=st*ah; } // as drivers/display/gralloc.cc lays them out
   Without w(ci->pNext); VkImageDrmFormatModifierExplicitCreateInfoEXT m={VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT,w.head,0,yuv3?3u:(yuv?2u:1u),pls}; VkExternalMemoryImageCreateInfo e={VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO,&m,VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT}; k.pNext=&e; k.tiling=VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT; VkResult r=D(vkCreateImage)(d,&k,c,o); if(r){ LOG(6,"picture %{public}ux%{public}u format %{public}d: %{public}d",k.extent.width,k.extent.height,k.format,r); return r; }
-  VkDeviceMemory own=VK_NULL_HANDLE; if(h&&h->fd>=0){ r=import(d,h,nullptr,&own); if(!r)r=D(vkBindImageMemory)(d,*o,own,0); if(r){ D(vkDestroyImage)(d,*o,c); if(own)D(vkFreeMemory)(d,own,nullptr); return r; } } pic_add(d,(u64)*o,fmt,own); return VK_SUCCESS; }
-API void x_vkDestroyImage(VkDevice d,VkImage i,const VkAllocationCallbacks*c){ Pic p={}; bool k=i&&pic_get(d,(u64)i,&p,true); D(vkDestroyImage)(d,i,c); if(k&&p.own)D(vkFreeMemory)(d,p.own,nullptr); }
+  VkDeviceMemory own=VK_NULL_HANDLE; if(h&&h->fd>=0){ r=import(d,h,nullptr,&own); if(!r)r=D(vkBindImageMemory)(d,*o,own,0); if(r){ D(vkDestroyImage)(d,*o,c); if(own)D(vkFreeMemory)(d,own,nullptr); return r; } }
+  if(yuv)rlog("CY t=%llu img=%p fmt=%d %ux%u\n",(unsigned long long)(now()/1000000),(void*)*o,fmt,k.extent.width,k.extent.height);
+  pic_add(d,(u64)*o,fmt,own); return VK_SUCCESS; }
+API void x_vkDestroyImage(VkDevice d,VkImage i,const VkAllocationCallbacks*c){ Pic p={}; bool k=i&&pic_get(d,(u64)i,&p,true); if(k&&yuvcode(p.fmt))rlog("DY t=%llu img=%p fmt=%d\n",(unsigned long long)(now()/1000000),(void*)i,p.fmt); D(vkDestroyImage)(d,i,c); if(k&&p.own)D(vkFreeMemory)(d,p.own,nullptr); }
 API VkResult x_vkBindImageMemory2(VkDevice d,u32 n,const VkBindImageMemoryInfo*b){ for(u32 i=0;i<n;i++){ auto*nb=(const VkNativeBufferOHOS*)find(b[i].pNext,ST_NATIVE_BUFFER); Pic p={}; if(nb&&nb->handle){ if(pic_get(d,(u64)b[i].image,&p)&&p.own)continue; VkDeviceMemory m; VkResult r=import(d,nb->handle,nullptr,&m); if(!r)r=D(vkBindImageMemory)(d,b[i].image,m,0); if(r)return r; pic_get(d,(u64)b[i].image,&p,true); pic_add(d,(u64)b[i].image,p.fmt?p.fmt:nb->handle->format,m); continue; } if(!b[i].memory)continue; if(VkResult r=D(vkBindImageMemory2)(d,1,b+i))return r; } return VK_SUCCESS; }
 API VkResult x_vkCreateImageView(VkDevice d,const VkImageViewCreateInfo*c,const VkAllocationCallbacks*a,VkImageView*o){ VkImageViewCreateInfo v=*c; Pic p={}; if(v.format==VK_FORMAT_UNDEFINED&&pic_get(d,(u64)v.image,&p))v.format=vkfmt(p.fmt); return D(vkCreateImageView)(d,&v,a,o); }
 // 25 and 36 are HarmonyOS' formats with red-difference first (NV21, what cameras give); Vulkan only knows the other order, so the two are exchanged here
@@ -157,15 +163,16 @@ API VkResult x_vkQueueBindSparse(VkQueue q,u32 n,const VkBindSparseInfo*b,VkFenc
   VkResult r=D(vkQueueBindSparse)(q,n,b,f);
   if(!r)acq_commit(snap,dirty);
   return r; }
-API VkResult x_vkQueueSignalReleaseImageOHOS(VkQueue q,u32 n,const VkSemaphore*w,VkImage,int*fd){ VkPipelineStageFlags st[16]; for(auto&x:st)x=VK_PIPELINE_STAGE_ALL_COMMANDS_BIT; if(!w)n=0; if(n>16)n=16; if(fd)*fd=-1; for(u32 i=0;i<n;i++)acq_clear(w[i]);
-  if(!fd){ VkSubmitInfo b={VK_STRUCTURE_TYPE_SUBMIT_INFO,nullptr,n,w,st,0,nullptr,0,nullptr}; auto go=D(vkQueueSubmit); return go?go(q,1,&b,VK_NULL_HANDLE):VK_ERROR_DEVICE_LOST; }
+API VkResult x_vkQueueSignalReleaseImageOHOS(VkQueue q,u32 n,const VkSemaphore*w,VkImage img,int*fd){ VkPipelineStageFlags st[16]; for(auto&x:st)x=VK_PIPELINE_STAGE_ALL_COMMANDS_BIT; if(!w)n=0; if(n>16)n=16; if(fd)*fd=-1; for(u32 i=0;i<n;i++)acq_clear(w[i]);
+  if(!fd){ VkSubmitInfo b={VK_STRUCTURE_TYPE_SUBMIT_INFO,nullptr,n,w,st,0,nullptr,0,nullptr}; auto go=D(vkQueueSubmit); VkResult rr=go?go(q,1,&b,VK_NULL_HANDLE):VK_ERROR_DEVICE_LOST; rlog("RL t=%llu img=%p n=%u r=%d nofd=1\n",(unsigned long long)(now()/1000000),(void*)img,n,(int)rr); return rr; }
   VkResult r=VK_ERROR_DEVICE_LOST;
   bool ok=devs.with_queue(q,[&](VkDevice d,VkSemaphore&s){
     if(!s){ VkExportSemaphoreCreateInfo e={VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_CREATE_INFO,nullptr,VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT}; VkSemaphoreCreateInfo c={VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,&e,0}; auto cs=D_ON(d,vkCreateSemaphore); if(!cs||cs(d,&c,nullptr,&s))s=VK_NULL_HANDLE; }
     VkSubmitInfo b={VK_STRUCTURE_TYPE_SUBMIT_INFO,nullptr,n,w,st,0,nullptr,s?1u:0u,&s}; auto qs=D_ON(d,vkQueueSubmit); r=qs?qs(q,1,&b,VK_NULL_HANDLE):VK_ERROR_DEVICE_LOST;
     if(!r&&s){ VkSemaphoreGetFdInfoKHR g={VK_STRUCTURE_TYPE_SEMAPHORE_GET_FD_INFO_KHR,nullptr,s,VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT}; auto gf=D_ON(d,vkGetSemaphoreFdKHR); r=gf?gf(d,&g,fd):VK_ERROR_FEATURE_NOT_PRESENT; }
   });
-  if(!ok){ LOG(6,"release image: unknown queue"); VkSubmitInfo b={VK_STRUCTURE_TYPE_SUBMIT_INFO,nullptr,n,w,st,0,nullptr,0,nullptr}; auto go=D(vkQueueSubmit); return go?go(q,1,&b,VK_NULL_HANDLE):VK_ERROR_DEVICE_LOST; }
+  if(!ok){ LOG(6,"release image: unknown queue"); VkSubmitInfo b={VK_STRUCTURE_TYPE_SUBMIT_INFO,nullptr,n,w,st,0,nullptr,0,nullptr}; auto go=D(vkQueueSubmit); VkResult rr=go?go(q,1,&b,VK_NULL_HANDLE):VK_ERROR_DEVICE_LOST; rlog("RL t=%llu img=%p n=%u r=%d fd=%d noq=1\n",(unsigned long long)(now()/1000000),(void*)img,n,(int)rr,fd?*fd:-9); return rr; }
+  rlog("RL t=%llu img=%p n=%u r=%d fd=%d\n",(unsigned long long)(now()/1000000),(void*)img,n,(int)r,fd?*fd:-9);
   return r; }
 API VkResult x_vkSetFrontWindowStatusHUAWEI(VkDevice,void*){ return VK_SUCCESS; }
 // ---- instance and device ----
