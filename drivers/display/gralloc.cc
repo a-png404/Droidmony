@@ -2,7 +2,6 @@
 // The class layout follows IDisplayBufferVdi of the firmware.
 #include "link.h"
 #include "ohos.h"
-#include <stdarg.h>
 enum { OK=0, FAIL=-1, BAD=-3, UNSUPPORTED=-5 };
 struct AllocInfo { u32 w,h; u64 usage; u32 format,expected; };
 struct Plane { u32 offset,hinc,vinc,pad; }; // as libsurface reads them: 16 bytes each, step to the next pixel, step to the next row
@@ -26,13 +25,11 @@ static bool layout(const AllocInfo&a,u32*stride,u64*size){ if(!a.w||!a.h||(a.for
     *stride=d_plain(a.usage)?d_tight(a.w*bpp(a.format),bpp(a.format)):d_row(a.w*bpp(a.format),bpp(a.format));
     *size=(u64)*stride*a.h; } if(a.expected>*size)*size=a.expected; return *size<(1ull<<31); }
 static bool yuvfmt(int f){ return f==24||f==25||f==28||f==29||f==35||f==36; }
-static void blog(const char*f,...){ char b[192]; va_list a; va_start(a,f); int k=vsnprintf(b,sizeof b,f,a); va_end(a); if(k<=0)return; int fd=open("/data/log/mshbuf.log",O_WRONLY|O_CREAT|O_APPEND,0666); if(fd>=0){ ssize_t w=write(fd,b,k<(int)sizeof b?k:(int)sizeof b); (void)w; close(fd);} }
 struct Buffers {
   virtual ~Buffers(){}
   virtual int32_t AllocMem(const AllocInfo&a,BufferHandle*&out)const{ out=nullptr; u32 st; u64 sz; if(!layout(a,&st,&sz))return BAD; int fd=screen_alloc(a.w,a.h,a.format,a.usage,st,sz); if(fd<0&&yuvfmt(a.format))fd=heap_alloc_uncached(((sz+4095)&~4095ull)+META); if(fd<0)fd=plain_alloc(((sz+4095)&~4095ull)+META); if(fd<0){ HiLogPrint(3,6,0xD001400,"mshbuf","%{public}ux%{public}u format %{public}u: %{public}d",a.w,a.h,a.format,errno); return -6; }
-    if(yuvfmt(a.format))blog("AL t=%llu fmt=%d %ux%u st=%u sz=%llu fd=%d\n",(unsigned long long)(now()/1000000),(int)a.format,a.w,a.h,st,(unsigned long long)sz,fd);
     auto*h=(BufferHandle*)calloc(1,sizeof(BufferHandle)); h->fd=fd; h->width=(int)a.w; h->height=(int)a.h; h->stride=(int)st; h->size=(int)sz; h->format=(int)a.format; h->usage=a.usage; { void*p=mmap(0,META,PROT_READ|PROT_WRITE,MAP_SHARED,fd,(off_t)((sz+4095)&~4095ull)); if(p!=MAP_FAILED){ for(u32 i=0;i<META/4;i++)((volatile u32*)p)[i]=0; munmap(p,META); } } out=h; return OK; }
-  virtual void FreeMem(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(h->virAddr)munmap(h->virAddr,h->size); h->virAddr=nullptr; if(yuvfmt(h->format))blog("FR t=%llu fmt=%d %dx%d fd=%d\n",(unsigned long long)(now()/1000000),h->format,h->width,h->height,h->fd); 
+  virtual void FreeMem(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(h->virAddr)munmap(h->virAddr,h->size); h->virAddr=nullptr; 
     if(h->fd>=0)screen_free(h->fd,(u32)h->format,h->usage);
     if(h->fd>=0)close(h->fd); h->fd=-1; for(u32 i=0;i<h->reserveFds;i++)if(h->reserve[i]>=0)close(h->reserve[i]); free(h); }
   virtual void*Mmap(const BufferHandle&c)const{ auto*h=(BufferHandle*)&c; if(h->virAddr)return h->virAddr; void*p=mmap(0,h->size,PROT_READ|PROT_WRITE,MAP_SHARED,h->fd,0); if(p==MAP_FAILED){ HiLogPrint(3,6,0xD001400,"mshbuf","mmap %{public}d: %{public}d",h->size,errno); return nullptr; } return h->virAddr=p; }
