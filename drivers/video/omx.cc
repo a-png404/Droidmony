@@ -5,8 +5,6 @@
 #include <stdarg.h>
 #define LOG(l,...) HiLogPrint(3,l,0xD001400,"mshvideo",__VA_ARGS__)
 typedef int64_t i64;
-static void flog(const char*f,...){ char b[256]; va_list a; va_start(a,f); int k=vsnprintf(b,sizeof b,f,a); va_end(a); if(k<=0)return; int fdx=open("/data/log/mshvid.log",O_WRONLY|O_CREAT|O_APPEND,0666); if(fdx>=0){ ssize_t w=write(fdx,b,k<(int)sizeof b?k:(int)sizeof b); (void)w; close(fdx);} }
-static i64 nowms(){ timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return (i64)t.tv_sec*1000+t.tv_nsec/1000000; }
 #include "video.h"
 enum : u32 { OK=0, BadName=0x80001003, BadParam=0x80001005, NotImpl=0x80001006, NoRes=0x80001000, BadIndex=0x8000101A, NoMore=0x8000100E, BadState=0x80001018 };
 enum { Loaded=1, Idle=2, Executing=3, Pause=4 }; enum { cState, cFlush, cDisable, cEnable }; enum { evDone, evError, evMark, evPort }; enum { fEOS=1, fCORRUPT=8, fSYNC=0x20, fCONFIG=0x80 };
@@ -26,7 +24,6 @@ enum { PHONE=1 };
 static u32 next_id=1;
 struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIALIZER; pthread_cond_t cv; pthread_t th; bool stop=false; Calls cb{}; int st=Loaded,want=Loaded; PortDef port[2]; u32 have[2]={0,0}; bool changing=false,eos_in=false,eos_out=false,broken=false; Ring<Cmd,64> cmds; Ring<Hdr*,64> in,out; Ring<PIn,512> pin; u32 pinBytes=0; int ready=0,inflight=0; u32 crop[2]={0,0}; u64 nin=0,nout=0;
   // making films: what the system asked for, and the times of the pictures inside (the chip gets microseconds, the system may count in nanoseconds)
-  i64 lastlog=0,lastw=0; u64 nfill=0,nempty=0;
   u32 bitrate=10000000,control=1,gop=60,aspects=0; bool set=false,key=false,even=false; u32 kept[8][64]; u32 nkept=0; Ring<i64,128> times;
   bool encoder(){ VMsg q; memset(&q,0,sizeof q); q.op=V_SET; q.w=(int)port[0].w; q.h=(int)port[0].h; q.color=port[0].color; q.size=bitrate; q.uv=port[0].rate; q.stride=(int)gop; q.wait=(int)control; q.ready=(int)aspects; q.flags=key; key=false; set=true; return v.ask(q)&&q.status>=0; }
   // The system counts in nanoseconds or in microseconds, from the start of the machine or of the film, and does not say which. Pictures of one film are never a second apart, so a step of a million is nanoseconds
@@ -59,7 +56,6 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
   }
   void giveback(int p,u32 count){
     auto&q=p?out:in;
-    flog("t=%lld giveback id=%u p=%d n=%u have=%u st=%d\n",(long long)nowms(),id,p,count,have[p],st);
     for(u32 i=0;i<count&&!stop;i++){
       Hdr*h=q.get();
       if(p){ h->filled=0; h->flags=0; }
@@ -68,19 +64,17 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
       pthread_mutex_lock(&m);
     }
   }
-  void wait(){ i64 t=nowms(); if(!k->enc&&t-lastw>=400){ lastw=t; flog("t=%lld wait id=%u st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)t,id,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } pthread_cond_wait(&cv,&m); }
+  void wait(){ pthread_cond_wait(&cv,&m); }
   bool full(int p){ return !port[p].enabled||have[p]>=port[p].count; }
   void drop_pin(){ while(!pin.empty()){ PIn q=pin.get(); free(q.p); pinBytes-=q.n; } }
   bool flush_host(u32 p){
     // Snapshot both ports before the first callback. Requeued buffers
     // belong to the next batch, even when a client recycles them inline.
     const u32 inputs=in.n(),outputs=out.n();
-    flog("t=%lld flush id=%u p=%u st=%d inN=%u outN=%u have0=%u have1=%u nin=%llu nout=%llu\n",(long long)nowms(),id,p,st,inputs,outputs,have[0],have[1],(unsigned long long)nin,(unsigned long long)nout);
     pthread_mutex_unlock(&m);
     Ans a=ask(V_FLUSH);
     pthread_mutex_lock(&m);
     if(stop)return false;
-    flog("t=%lld flush_ret id=%u p=%u status=%d\n",(long long)nowms(),id,p,a.status);
     ready=inflight=0; eos_in=eos_out=false;
     drop_pin();
     while(!times.empty())times.get();
@@ -92,7 +86,6 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
     return !stop;
   }
   void command(Cmd c){
-    flog("t=%lld cmd id=%u c=%u p=%u st=%d chg=%d have0=%u have1=%u inN=%u outN=%u\n",(long long)nowms(),id,c.c,c.p,st,changing,have[0],have[1],in.n(),out.n());
     switch(c.c){
     case cState:{
       const int s=(int)c.p;
@@ -105,7 +98,6 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
       }
       if(stop)return;
       st=s;
-      flog("t=%lld state id=%u st=%d have0=%u have1=%u inN=%u outN=%u\n",(long long)nowms(),id,st,have[0],have[1],in.n(),out.n());
       notify(evDone,cState,c.p);
       return;
     }
@@ -113,7 +105,6 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
       if(!flush_host(c.p))return;
       for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u)notify(evDone,cFlush,p);
       if(c.p==~0u)notify(evDone,cFlush,~0u);
-      flog("t=%lld flushed id=%u p=%u\n",(long long)nowms(),id,c.p);
       return;
     case cDisable:
     case cEnable:
@@ -126,7 +117,6 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
           while(!stop&&st!=Loaded&&!full((int)p))wait();
           if(p)changing=false;
         }
-        flog("t=%lld %s_done id=%u p=%u st=%d chg=%d have=%u outN=%u inN=%u\n",(long long)nowms(),c.c==cEnable?"enable":"disable",id,p,st,changing,have[p],out.n(),in.n());
         notify(evDone,c.c,p);
       }
       return;
@@ -140,14 +130,12 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
     crop[0]=a.w; crop[1]=a.h;
     if((undersized||a.w!=port[1].w||a.h!=port[1].h)&&!changing){
       LOG(4,"size %{public}ux%{public}u -> %{public}ux%{public}u",port[1].w,port[1].h,a.w,a.h);
-      flog("t=%lld shape id=%u %ux%u -> %ux%u und=%d\n",(long long)nowms(),id,port[1].w,port[1].h,a.w,a.h,(int)undersized);
       set_size(1,a.w,a.h); changing=true; event(evPort,1,0);
     }
   }
   void set_size(int p,u32 w,u32 h){ PortDef&d=port[p]; d.w=w; d.h=h; if((p!=0)!=k->enc){ d.stride=(int)w; d.slice=h; d.bufsize=w*h*3/2; } else { u32 z=w*h*3/4; if(z<(1u<<20))z=1u<<20; z=(z+4095)&~4095u; if(d.bufsize<z)d.bufsize=z; } }
   void work(){ prctl_name(); pthread_mutex_lock(&m); while(!stop){
       if(!cmds.empty()){ command(cmds.get()); continue; }
-      { i64 nw=nowms(); if(!k->enc&&nw-lastlog>=500){ lastlog=nw; flog("t=%lld st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)nw,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } }
       bool run=st==Executing&&!broken;
       if(k->enc){ if((!run||!film())&&!stop&&cmds.empty())wait(); continue; }
       if(run&&!out.empty()&&!changing&&port[1].enabled&&!eos_out&&(ready>0||inflight>0||eos_in)){
@@ -156,10 +144,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         const bool idle=in.empty();
         pthread_mutex_unlock(&m);
         Ans a={-1};
-        i64 d0=nowms();
         if(bh&&bh->fd>=0)a=picture(bh,eos_in,idle);
-        i64 d1=nowms();
-        if(d1-d0>=150){ flog("t=%lld vslow id=%u dt=%lld st=%d\n",(long long)d1,id,(long long)(d1-d0),a.status); }
         pthread_mutex_lock(&m);
         if(stop)break;
         if(a.status<0){
@@ -174,18 +159,11 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         if(a.status==VS_PIC||a.status==VS_END){
           out.get();
           h->off=0; h->ts=a.pts; h->flags=0; h->filled=a.status==VS_PIC?(u32)bh->size:0;
-          { static u64 seq; flog("t=%lld pic seq=%llu id=%u st=%d pts=%lld sz=%u\n",(long long)nowms(),(unsigned long long)seq++,id,a.status,(long long)a.pts,(u32)bh->size); }
           if(a.status==VS_END){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); }
           else if(!nout++)LOG(4,"first picture");
           pthread_mutex_unlock(&m);
-          i64 t0=nowms();
-          flog("t=%lld d1pre id=%u st=%d\n",(long long)t0,id,a.status);
           done(1,h);
-          i64 t1=nowms();
-          if(t1-t0>=150)flog("t=%lld d1slow id=%u dt=%lld\n",(long long)t1,id,(long long)(t1-t0));
           pthread_mutex_lock(&m);
-          i64 t2=nowms();
-          if(t2-t1>=150)flog("t=%lld lkslow id=%u dt=%lld\n",(long long)t2,id,(long long)(t2-t1));
           continue;
         }
         if(a.status==VS_NONE){
@@ -208,10 +186,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
       if(run&&!pin.empty()){
         const PIn&q=pin.v[pin.t%512];
         pthread_mutex_unlock(&m);
-        i64 i0=nowms();
         Ans a=ask(V_IN,q.p,q.n,(u64)q.ts,q.flags);
-        i64 i1=nowms();
-        if(i1-i0>=150)flog("t=%lld inslow id=%u dt=%lld st=%d\n",(long long)i1,id,(long long)(i1-i0),a.status);
         pthread_mutex_lock(&m);
         if(stop)break;
         if(a.status==VS_BUSY){
@@ -263,7 +238,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
 };
 static bool ours(Comp*c){ return c&&c->k; }
 static u32 c_version(Comp*c,char*n,u32*a,u32*b,void*){ strcpy(n,c->k->name); *a=*b=0x00000101; return OK; }
-static u32 c_command(Comp*c,u32 cmd,u32 p,void*){ if(!ours(c)||cmd>cEnable)return BadParam; pthread_mutex_lock(&c->m); if(c->stop){ pthread_mutex_unlock(&c->m); return BadState; } flog("t=%lld cmdreq id=%u cmd=%u p=%u st=%d outN=%u\n",(long long)nowms(),c->id,cmd,p,c->st,c->out.n()); bool ok=c->cmds.put({cmd,p}); c->wake(); pthread_mutex_unlock(&c->m); return ok?OK:NoRes; }
+static u32 c_command(Comp*c,u32 cmd,u32 p,void*){ if(!ours(c)||cmd>cEnable)return BadParam; pthread_mutex_lock(&c->m); if(c->stop){ pthread_mutex_unlock(&c->m); return BadState; } bool ok=c->cmds.put({cmd,p}); c->wake(); pthread_mutex_unlock(&c->m); return ok?OK:NoRes; }
 // what an encoder is told and asked besides, kept as it came; 0: not one of these
 static u32 e_get(Comp*c,u32 i,u32*u){ if(!c->k->enc)return 0; if(i==0x6fa00001){ u[3]=u[2]?2:8; return 1; } if(i==0x06000004){ u[3]=c->control; u[4]=c->bitrate; return 1; }
   if(i==0x0600000d||i==0x6fa00007){ u32 n=u[0]/4; if(n>64||n<5)return 0; /* a profile must be there before the first time it is set: without one HarmonyOS leaves out how often a key picture is wanted, and every picture became one */
@@ -299,11 +274,11 @@ static u32 c_set(Comp*c,u32 i,const void*v){ auto*u=(const u32*)v; if(!ours(c)||
   LOG(4,"set %{public}x size %{public}u: not supported",i,u[0]); if(c->k->enc){ u32 n=u[0]/4; if(n>10)n=10; char t[128]; int o=0; for(u32 j=2;j<n;j++)o+=snprintf(t+o,sizeof t-(size_t)o,"%x ",u[j]); if(o)LOG(4,"  %{public}s",t); } return BadIndex; }
 static u32 c_ext(Comp*,const char*n,u32*){ LOG(4,"extension %{public}s",n); return BadIndex; }
 static u32 c_state(Comp*c,u32*s){ *s=(u32)c->st; return OK; }
-static u32 c_buf(Comp*c,Hdr**o,u32 p,void*app,u32 n,u8*b){ if(!ours(c)||p>1||!o)return BadParam; auto*h=(Hdr*)calloc(1,sizeof(Hdr)); h->size=sizeof(Hdr); h->ver=c->ver; h->buf=b; h->alloc=n; h->app=app; h->inport=0; h->outport=1; *o=h; pthread_mutex_lock(&c->m); c->have[p]++; c->port[p].populated=c->have[p]>=c->port[p].count; flog("t=%lld use id=%u p=%u h=%llx n=%u have=%u\n",(long long)nowms(),c->id,p,(unsigned long long)(uintptr_t)h,n,c->have[p]); c->wake(); pthread_mutex_unlock(&c->m); return OK; }
+static u32 c_buf(Comp*c,Hdr**o,u32 p,void*app,u32 n,u8*b){ if(!ours(c)||p>1||!o)return BadParam; auto*h=(Hdr*)calloc(1,sizeof(Hdr)); h->size=sizeof(Hdr); h->ver=c->ver; h->buf=b; h->alloc=n; h->app=app; h->inport=0; h->outport=1; *o=h; pthread_mutex_lock(&c->m); c->have[p]++; c->port[p].populated=c->have[p]>=c->port[p].count; c->wake(); pthread_mutex_unlock(&c->m); return OK; }
 static u32 c_alloc(Comp*c,Hdr**o,u32 p,void*app,u32 n){ if((p&&!c->k->enc)||n>64u<<20)return BadParam; u8*b=(u8*)calloc(1,n); u32 r=b?c_buf(c,o,p,app,n,b):(u32)NoRes; if(r)free(b); else (*o)->plat=b; return r; }
-static u32 c_free(Comp*c,u32 p,Hdr*h){ if(!ours(c)||p>1||!h)return BadParam; free(h->plat); free(h); pthread_mutex_lock(&c->m); if(c->have[p])c->have[p]--; c->port[p].populated=0; flog("t=%lld freehdr id=%u p=%u h=%llx have=%u\n",(long long)nowms(),c->id,p,(unsigned long long)(uintptr_t)h,c->have[p]); c->wake(); pthread_mutex_unlock(&c->m); return OK; }
-static u32 c_queue(Comp*c,Hdr*h,int p){ if(!ours(c)||!h)return BadParam; if(!p&&(h->off>h->alloc||h->filled>h->alloc-h->off))return BadParam; pthread_mutex_lock(&c->m); if(c->stop||!c->port[p].enabled){ pthread_mutex_unlock(&c->m); flog("t=%lld qbad id=%u p=%d h=%llx st=%d en=%d\n",(long long)nowms(),c->id,p,(unsigned long long)(uintptr_t)h,c->st,c->port[p].enabled); return BadState; } bool ok=(p?c->out:c->in).put(h); c->wake(); pthread_mutex_unlock(&c->m); if(!ok)flog("t=%lld qfull id=%u p=%d h=%llx\n",(long long)nowms(),c->id,p,(unsigned long long)(uintptr_t)h); return ok?OK:NoRes; }
-static u32 c_empty(Comp*c,Hdr*h){ c->nempty++; flog("t=%lld emptyin id=%u h=%llx\n",(long long)nowms(),c->id,(unsigned long long)(uintptr_t)h); return c_queue(c,h,0); } static u32 c_fill(Comp*c,Hdr*h){ c->nfill++; flog("t=%lld fillout id=%u h=%llx\n",(long long)nowms(),c->id,(unsigned long long)(uintptr_t)h); return c_queue(c,h,1); }
+static u32 c_free(Comp*c,u32 p,Hdr*h){ if(!ours(c)||p>1||!h)return BadParam; free(h->plat); free(h); pthread_mutex_lock(&c->m); if(c->have[p])c->have[p]--; c->port[p].populated=0; c->wake(); pthread_mutex_unlock(&c->m); return OK; }
+static u32 c_queue(Comp*c,Hdr*h,int p){ if(!ours(c)||!h)return BadParam; if(!p&&(h->off>h->alloc||h->filled>h->alloc-h->off))return BadParam; pthread_mutex_lock(&c->m); if(c->stop||!c->port[p].enabled){ pthread_mutex_unlock(&c->m);  return BadState; } bool ok=(p?c->out:c->in).put(h); c->wake(); pthread_mutex_unlock(&c->m); return ok?OK:NoRes; }
+static u32 c_empty(Comp*c,Hdr*h){ return c_queue(c,h,0); } static u32 c_fill(Comp*c,Hdr*h){ return c_queue(c,h,1); }
 static u32 c_calls(Comp*c,Calls*k,void*app){ c->cb=*k; c->app=app; return OK; }
 static u32 c_deinit(Comp*){ return OK; } static u32 c_none(Comp*,u32,void*,u32,void*){ return NotImpl; } static u32 c_egl(Comp*,Hdr**,u32,void*,void*){ return NotImpl; }
 static u32 c_role(Comp*c,u8*r,u32 i){ if(i)return NoMore; strcpy((char*)r,c->k->role); return OK; }
@@ -319,7 +294,6 @@ EXPORT u32 OMX_GetHandle(void**out,char*name,void*app,Calls*cb){ const Kind*k=nu
 EXPORT u32 OMX_FreeHandle(void*h){
   auto*c=(Comp*)(Table*)h;
   if(!ours(c))return BadParam;
-  flog("t=%lld freehandle id=%u st=%d have0=%u have1=%u outN=%u inN=%u nin=%llu nout=%llu\n",(long long)nowms(),c->id,c->st,c->have[0],c->have[1],c->out.n(),c->in.n(),(unsigned long long)c->nin,(unsigned long long)c->nout);
   if(pthread_equal(pthread_self(),c->th))return BadState;
   pthread_mutex_lock(&c->m);
   c->stop=true;
