@@ -1,7 +1,8 @@
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_kmod.c
+index 118a283..9c4be16 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.c
 +++ b/src/panfrost/lib/kmod/kbase_kmod.c
-@@ -240,6 +240,10 @@
+@@ -258,6 +258,10 @@ struct kbase_ioctl_sticky_resource {
  #define KBASE_MEM_FLAGS_RW   (0x204full | BASE_MEM_COHERENT_LOCAL)
  #define KBASE_MEM_FLAGS_EXEC 0x17ull
  
@@ -12,7 +13,7 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_km
  /* Bit 11, which the vendor also passes (its other captured shape is 0x380f). Without it the
   * GPU's own units are not coherent with one another on this memory: the tiler did not see what
   * an earlier tiler job left in the shared tiler context, so of several draws in one render pass
-@@ -921,6 +925,10 @@
+@@ -1193,6 +1197,10 @@ kbase_kmod_bo_wait(struct pan_kmod_bo *bo, int64_t timeout_ns, bool for_read_onl
     return false;
  }
  
@@ -23,7 +24,7 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_km
  /* Imports a dma-buf as a SAME_VA region and maps its anchor. Returns the size in pages, or 0. */
  static uint64_t
  kbase_import_dmabuf(struct pan_kmod_dev *dev, int fd, off_t size, void **anchor_out)
-@@ -930,9 +938,17 @@
+@@ -1202,9 +1210,17 @@ kbase_import_dmabuf(struct pan_kmod_dev *dev, int fd, off_t size, void **anchor_
      * composes with the vendor driver, and when both read one screen buffer at the same time and we had
      * mapped it without the flag, the GPU raised GPU_SHAREABILITY_FAULT (0x88) and was reset. */
     int dmabuf = fd;
@@ -43,9 +44,10 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.c b/src/panfrost/lib/kmod/kbase_km
           .type = BASE_MEM_IMPORT_TYPE_UMM,
        },
 diff --git a/src/panfrost/lib/kmod/kbase_kmod.h b/src/panfrost/lib/kmod/kbase_kmod.h
+index ec8ff6b..f191558 100644
 --- a/src/panfrost/lib/kmod/kbase_kmod.h
 +++ b/src/panfrost/lib/kmod/kbase_kmod.h
-@@ -239,4 +239,8 @@
+@@ -297,4 +297,8 @@ uint64_t pan_kmod_kbase_sync_csf_seq(const uint32_t *handles, unsigned count, co
  int pan_kmod_kbase_sync_merge(int fd1, int fd2);
  bool pan_kmod_kbase_csf_group_faulted(const struct pan_kmod_kbase_csf_group *group);
  
@@ -55,9 +57,10 @@ diff --git a/src/panfrost/lib/kmod/kbase_kmod.h b/src/panfrost/lib/kmod/kbase_km
 +
  #endif /* KBASE_KMOD_H */
 diff --git a/src/panfrost/vulkan/panvk_device_memory.c b/src/panfrost/vulkan/panvk_device_memory.c
+index 19a0f3e..6e8f158 100644
 --- a/src/panfrost/vulkan/panvk_device_memory.c
 +++ b/src/panfrost/vulkan/panvk_device_memory.c
-@@ -325,7 +325,14 @@
+@@ -325,7 +325,14 @@ panvk_AllocateMemory(VkDevice _device,
           fd_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT ||
           fd_info->handleType == VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT);
  
@@ -73,9 +76,10 @@ diff --git a/src/panfrost/vulkan/panvk_device_memory.c b/src/panfrost/vulkan/pan
           result = panvk_error(device, VK_ERROR_INVALID_EXTERNAL_HANDLE);
           goto err_destroy_mem;
 diff --git a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c b/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c
+index a17d0b1..23b7797 100644
 --- a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c
 +++ b/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c
-@@ -1036,6 +1036,25 @@
+@@ -1036,6 +1036,25 @@ lower_load_constant(nir_builder *b, nir_intrinsic_instr *intr,
      */
     nir_def *offset =
        nir_iadd_imm(b, intr->src[0].ssa, nir_intrinsic_base(intr));
@@ -102,9 +106,10 @@ diff --git a/src/panfrost/vulkan/panvk_vX_nir_lower_descriptors.c b/src/panfrost
                        ? nir_load_constant_base_ptr(b, 1, 64)
                        : load_sysval(b, common, 64, constant_data);
 diff --git a/src/panfrost/vulkan/panvk_wsi.c b/src/panfrost/vulkan/panvk_wsi.c
+index d0c4684..3166322 100644
 --- a/src/panfrost/vulkan/panvk_wsi.c
 +++ b/src/panfrost/vulkan/panvk_wsi.c
-@@ -97,7 +97,11 @@
+@@ -97,7 +97,11 @@ panvk_wsi_finish(struct panvk_physical_device *physical_device)
     wsi_device_finish(&physical_device->wsi_device, &instance->vk.alloc);
  }
  
