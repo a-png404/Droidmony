@@ -7,7 +7,7 @@
 #   sh drivers/mali/mali.sh       on Linux only: a part of the driver is OpenCL, compiled by tools that are built first for the computer
 # Needed: what ../mesa/mesa.sh needs, git, pkg-config, and for these tools LLVM, clang, libclc, SPIRV-Tools and the SPIR-V translator with their headers (.github/actions/parts/action.yml)
 set -e; cd "$(dirname "$0")"; H=$PWD; R=$(cd "$H/../.." && pwd); cd "$R"; . tools/env.sh; S=$(cd "$SYSROOT" && pwd); mkdir -p build/mali; W=$R/build/mali
-PANVK=https://github.com/freefrank/mali-g2-panvk.git; PANVK_SHA=87f90f3fdebd8888fcdb86a539f75b158f80eca1; DRM=libdrm-2.4.125
+PANVK=https://github.com/freefrank/mali-g2-panvk.git; PANVK_SHA=f87d73dc07c505fd91a451a6dee231b483fed287; DRM=libdrm-2.4.125
 OC=$(dirname "$LLD")/rust-objcopy; mkdir -p "$W/bin" "$W/lib"; ln -sf "$LLD" "$W/bin/ld.lld"; cp drivers/mesa/gnuar "$W/bin/"; chmod 755 "$W/bin/gnuar"
 get() { for i in 1 2 3; do git -C "$1" fetch -q --depth 1 $4 "$2" "$3" && return; sleep 15; done; return 1; }
 export GIT_AUTHOR_NAME=msh GIT_AUTHOR_EMAIL=msh@localhost GIT_COMMITTER_NAME=msh GIT_COMMITTER_EMAIL=msh@localhost
