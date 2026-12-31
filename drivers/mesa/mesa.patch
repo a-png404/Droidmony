@@ -1832,6 +1832,25 @@
  #ifdef HAVE_LIBDRM
     unsigned dmabuf_caps = pscreen->caps.dmabuf;
     if (dmabuf_caps & DRM_PRIME_CAP_IMPORT)
+--- a/src/gallium/frontends/dri/kopper.c
++++ b/src/gallium/frontends/dri/kopper.c
+@@ -532,6 +532,16 @@
+     * we're before allocation, then the initial_swap_interval will be used when
+     * the swapchain is eventually created.
+     */
++   if (ptex && !zink_kopper_check(ptex)) {
++      /* the texture in hand is not on a swapchain: a window buffer can be a plain resource, or the
++       * buffers swapped places and this one never got the displaytarget. The other one may have it;
++       * setting the interval is only a hint, so leaving it out is better than reading a null dt.
++       */
++      struct pipe_resource *other = ptex == drawable->textures[ST_ATTACHMENT_BACK_LEFT] ?
++                                    drawable->textures[ST_ATTACHMENT_FRONT_LEFT] :
++                                    drawable->textures[ST_ATTACHMENT_BACK_LEFT];
++      ptex = other && zink_kopper_check(other) ? other : NULL;
++   }
+    if (ptex) {
+       struct dri_context *ctx = dri_get_current();
+       _mesa_glthread_finish(ctx->st->ctx);
 --- a/src/mesa/main/fbobject.c
 +++ b/src/mesa/main/fbobject.c
 @@ -4143,7 +4143,9 @@

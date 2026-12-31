@@ -60,6 +60,24 @@ jobs:
       - uses: ./.github/actions/parts
         with:
           cache: ${{ inputs.cache }}
+      - name: Signing key
+        env:
+          KEY: ${{ secrets.DROIDMONY_KEY }}
+          PASS: ${{ secrets.DROIDMONY_KEY_PASS }}
+        run: |
+          if [ -z "$KEY" ] && [ -z "$PASS" ]; then
+            echo "DROIDMONY_KEY and DROIDMONY_KEY_PASS are not set: build.sh makes a key for this one build, which can never update an installed app"
+            exit 0
+          fi
+          [ -n "$KEY" ] && [ -n "$PASS" ] || { echo "::error::set both DROIDMONY_KEY (base64 of the keystore) and DROIDMONY_KEY_PASS, or neither"; exit 1; }
+          umask 077; K="$RUNNER_TEMP/droidmony.jks"
+          printf '%s' "$KEY" | base64 -d > "$K"
+          {
+            echo "DROIDMONY_KEY=$K"
+            echo "DROIDMONY_KEY_ALIAS=droidmony"
+            echo "DROIDMONY_KEY_PASS=$PASS"
+          } >> "$GITHUB_ENV"
+          echo "the APK is signed with the key kept in DROIDMONY_KEY"
       - name: App and tests
         id: app
         run: |
