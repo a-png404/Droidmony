@@ -2,6 +2,7 @@
 // The class layout follows IDisplayBufferVdi of the firmware.
 #include "link.h"
 #include "ohos.h"
+#include <stdarg.h>
 enum { OK=0, FAIL=-1, BAD=-3, UNSUPPORTED=-5 };
 struct AllocInfo { u32 w,h; u64 usage; u32 format,expected; };
 struct Plane { u32 offset,hinc,vinc,pad; }; // as libsurface reads them: 16 bytes each, step to the next pixel, step to the next row
