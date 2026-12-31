@@ -197,12 +197,12 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         // outside this lock, so recheck before sleeping or sending input.
         if(stop||!cmds.empty())continue;
       }
-      // A few decoded frames are enough to absorb consumer jitter. With
-      // no returned output header the next useful event is FillThisBuffer
-      // (or a command). Repeated V_IN calls here held the worker on the
-      // socket for several ms, even when a header arrived in the meantime.
-      const bool waitingForOutput=ready>=3&&out.empty();
-      if(run&&!in.empty()&&!eos_in&&!waitingForOutput&&ready+inflight<12){
+      // Input headers must be consumed and handed back to the client even
+      // while no output header is free: the player waits for those
+      // EmptyBufferDone callbacks before it renders and returns output
+      // headers, so holding them back deadlocks the client. The host
+      // output backlog limit below (ready+inflight) is the only brake.
+      if(run&&!in.empty()&&!eos_in&&ready+inflight<12){
         Hdr*h=in.v[in.t%64];
         pthread_mutex_unlock(&m);
         Ans a{};
@@ -214,8 +214,7 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
         if(stop)break;
         if(a.status==VS_BUSY){
           ready=a.ready; inflight=a.inflight;
-          if(!ready||changing||!port[1].enabled)nap();
-          else if(out.empty()&&!stop&&cmds.empty())wait();
+          nap();
           continue;
         }
         in.get(); nin++;
