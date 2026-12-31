@@ -27,6 +27,7 @@ static u32 next_id=1;
 struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIALIZER; pthread_cond_t cv; pthread_t th; bool stop=false; Calls cb{}; int st=Loaded,want=Loaded; PortDef port[2]; u32 have[2]={0,0}; bool changing=false,eos_in=false,eos_out=false,broken=false; Ring<Cmd,64> cmds; Ring<Hdr*,64> in,out; int ready=0,inflight=0; u32 crop[2]={0,0}; u64 nin=0,nout=0;
   // making films: what the system asked for, and the times of the pictures inside (the chip gets microseconds, the system may count in nanoseconds)
   i64 lastlog=0,lastout=0;
+  i64 lastw=0; u64 nfill=0,nempty=0;
   u32 bitrate=10000000,control=1,gop=60,aspects=0; bool set=false,key=false,even=false; u32 kept[8][64]; u32 nkept=0; Ring<i64,128> times;
   bool encoder(){ VMsg q; memset(&q,0,sizeof q); q.op=V_SET; q.w=(int)port[0].w; q.h=(int)port[0].h; q.color=port[0].color; q.size=bitrate; q.uv=port[0].rate; q.stride=(int)gop; q.wait=(int)control; q.ready=(int)aspects; q.flags=key; key=false; set=true; return v.ask(q)&&q.status>=0; }
   // The system counts in nanoseconds or in microseconds, from the start of the machine or of the film, and does not say which. Pictures of one film are never a second apart, so a step of a million is nanoseconds
@@ -45,12 +46,12 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
   void event(u32 e,u32 a,u32 b){ if(cb.event)cb.event(this,app,e,a,b,nullptr); }
   void done(int p,Hdr*h){ if(p)cb.filled(this,app,h); else cb.emptied(this,app,h); }
   void giveback(int p){ for(;;){ pthread_mutex_lock(&m); auto&q=p?out:in; Hdr*h=q.empty()?nullptr:q.get(); pthread_mutex_unlock(&m); if(!h)return; if(p){ h->filled=0; h->flags=0; } done(p,h); } }
-  void wait(){ pthread_cond_wait(&cv,&m); }
+  void wait(){ i64 t=nowms(); if(!k->enc&&t-lastw>=400){ lastw=t; flog("t=%lld wait id=%u st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)t,id,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } pthread_cond_wait(&cv,&m); }
   bool full(int p){ return !port[p].enabled||have[p]>=port[p].count; }
   void flush_host(){ Ans a=ask(V_FLUSH); (void)a; ready=inflight=0; eos_in=eos_out=false;
     while(!times.empty())times.get(); unit=0;
   }
-  void command(Cmd c){ switch(c.c){
+  void command(Cmd c){ if(!k->enc)flog("t=%lld cmd id=%u c=%u p=%u st=%d have=%u,%u outN=%u inN=%u\n",(long long)nowms(),id,c.c,c.p,st,have[0],have[1],out.n(),in.n()); switch(c.c){
     case cState: { int s=(int)c.p; if(s==Idle&&st==Loaded){ pthread_mutex_lock(&m); while(!stop&&!(full(0)&&full(1)))wait(); pthread_mutex_unlock(&m); } else if(s==Idle){ flush_host(); giveback(0); giveback(1); } else if(s==Loaded){ pthread_mutex_lock(&m); while(!stop&&(have[0]||have[1]))wait(); pthread_mutex_unlock(&m); } pthread_mutex_lock(&m); st=s; pthread_mutex_unlock(&m); event(evDone,cState,c.p); break; }
     case cFlush: { flush_host(); for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u)giveback((int)p); for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u)event(evDone,cFlush,p); if(c.p==~0u)event(evDone,cFlush,~0u); break; }
     case cDisable: for(u32 p=0;p<2;p++)if(c.p==p||c.p==~0u){ port[p].enabled=0; giveback((int)p); pthread_mutex_lock(&m); while(!stop&&have[p])wait(); pthread_mutex_unlock(&m); event(evDone,cDisable,p); } break;
@@ -60,11 +61,11 @@ struct Comp:Table { const Kind*k; u32 id; pthread_mutex_t m=PTHREAD_MUTEX_INITIA
   void work(){ prctl_name(); pthread_mutex_lock(&m); while(!stop){
       if(!cmds.empty()){ Cmd c=cmds.get(); pthread_mutex_unlock(&m); command(c); pthread_mutex_lock(&m); continue; }
       bool run=st==Executing&&!broken;
-      { i64 now=nowms(); if(!k->enc&&now-lastlog>=500){ lastlog=now; flog("t=%lld st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu\n",(long long)now,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout); } }
+      { i64 now=nowms(); if(!k->enc&&now-lastlog>=500){ lastlog=now; flog("t=%lld st=%d chg=%d en1=%d have1=%u outN=%u inN=%u ready=%d inflight=%d eosIn=%d eosOut=%d brk=%d nin=%llu nout=%llu fill=%llu empty=%llu\n",(long long)now,st,changing,port[1].enabled,have[1],out.n(),in.n(),ready,inflight,eos_in,eos_out,broken,(unsigned long long)nin,(unsigned long long)nout,(unsigned long long)nfill,(unsigned long long)nempty); } }
       if(k->enc){ if(!run||!film())wait(); continue; }
       if(run&&!out.empty()&&!changing&&port[1].enabled&&!eos_out&&(ready>0||inflight>0||eos_in)){ Hdr*h=out.v[out.t%64]; pthread_mutex_unlock(&m); auto*bh=(BufferHandle*)h->buf;
         Ans a={-1}; if(bh&&bh->fd>=0)a=picture(bh,eos_in,in.empty()); if(a.status!=1){ i64 now=nowms(); if(now-lastout>=400){ lastout=now; flog("t=%lld out id=%u st=%d ready=%d inflight=%d pad=%d outN=%u inN=%u\n",(long long)now,id,a.status,a.ready,a.inflight,a.pad,out.n(),in.n()); } } if(a.status<0){ LOG(6,"no picture: %{public}d",a.pad); pthread_mutex_lock(&m); broken=true; pthread_mutex_unlock(&m); event(evError,NoRes,0); pthread_mutex_lock(&m); continue; } if(!a.status)shape(a); pthread_mutex_lock(&m);
-         ready=a.ready; inflight=a.inflight; if(a.status==1||a.status==2){ out.get(); pthread_mutex_unlock(&m); h->off=0; h->ts=a.pts; h->flags=0; h->filled=a.status==1?(u32)bh->size:0; if(a.status==2){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); } else if(!nout++)LOG(4,"first picture"); done(1,h); pthread_mutex_lock(&m); continue; } }
+         ready=a.ready; inflight=a.inflight; if(a.status==1||a.status==2){ out.get(); pthread_mutex_unlock(&m); h->off=0; h->ts=a.pts; h->flags=0; h->filled=a.status==1?(u32)bh->size:0; if(a.status==2){ h->flags=fEOS; eos_out=true; LOG(4,"end of stream: %{public}u in, %{public}u out",(u32)nin,(u32)nout); } else if(!nout++)LOG(4,"first picture"); { i64 d0=nowms(); flog("t=%lld d1pre id=%u st=%d\n",(long long)d0,id,a.status); done(1,h); i64 d1=nowms(); if(d1-d0>30)flog("t=%lld d1slow id=%u dt=%lld\n",(long long)d1,id,(long long)(d1-d0)); } pthread_mutex_lock(&m); continue; } }
       if(run&&!in.empty()&&!eos_in&&ready+inflight<12){ Hdr*h=in.v[in.t%64]; pthread_mutex_unlock(&m); Ans a{}; if(h->filled){ a=ask(V_IN,h->buf+h->off,h->filled,(u64)h->ts,h->flags); } pthread_mutex_lock(&m); if(a.status==3){ ready=a.ready; inflight=a.inflight; nap(); continue; } in.get(); pthread_mutex_unlock(&m); nin++; bool e=h->flags&fEOS; h->filled=0; pthread_mutex_lock(&m); if(a.w||a.inflight){ ready=a.ready; inflight=a.inflight; } if(e)eos_in=true; pthread_mutex_unlock(&m); done(0,h); if(a.status<0){ LOG(6,"decoding failed: %{public}d",a.pad); event(evError,NoRes,0); broken=true; } shape(a); pthread_mutex_lock(&m); continue; }
       if(run&&(inflight>0||eos_in)&&!eos_out&&!out.empty())nap(); else wait(); } pthread_mutex_unlock(&m); ask(V_CLOSE); }
   void nap(){ timespec t; clock_gettime(CLOCK_MONOTONIC,&t); t.tv_nsec+=1000000; if(t.tv_nsec>=1000000000){ t.tv_sec++; t.tv_nsec-=1000000000; } pthread_cond_timedwait(&cv,&m,&t); }
@@ -113,7 +114,7 @@ static u32 c_buf(Comp*c,Hdr**o,u32 p,void*app,u32 n,u8*b){ if(!ours(c)||p>1||!o)
 static u32 c_alloc(Comp*c,Hdr**o,u32 p,void*app,u32 n){ if((p&&!c->k->enc)||n>64u<<20)return BadParam; u8*b=(u8*)calloc(1,n); u32 r=b?c_buf(c,o,p,app,n,b):(u32)NoRes; if(r)free(b); else (*o)->plat=b; return r; }
 static u32 c_free(Comp*c,u32 p,Hdr*h){ if(!ours(c)||p>1||!h)return BadParam; free(h->plat); free(h); pthread_mutex_lock(&c->m); if(c->have[p])c->have[p]--; c->port[p].populated=0; c->wake(); pthread_mutex_unlock(&c->m); return OK; }
 static u32 c_queue(Comp*c,Hdr*h,int p){ if(!ours(c)||!h)return BadParam; if(!p&&(h->off>h->alloc||h->filled>h->alloc-h->off))return BadParam; pthread_mutex_lock(&c->m); bool ok=(p?c->out:c->in).put(h); c->wake(); pthread_mutex_unlock(&c->m); return ok?OK:NoRes; }
-static u32 c_empty(Comp*c,Hdr*h){ return c_queue(c,h,0); } static u32 c_fill(Comp*c,Hdr*h){ return c_queue(c,h,1); }
+static u32 c_empty(Comp*c,Hdr*h){ c->nempty++; return c_queue(c,h,0); } static u32 c_fill(Comp*c,Hdr*h){ c->nfill++; return c_queue(c,h,1); }
 static u32 c_calls(Comp*c,Calls*k,void*app){ c->cb=*k; c->app=app; return OK; }
 static u32 c_deinit(Comp*){ return OK; } static u32 c_none(Comp*,u32,void*,u32,void*){ return NotImpl; } static u32 c_egl(Comp*,Hdr**,u32,void*,void*){ return NotImpl; }
 static u32 c_role(Comp*c,u8*r,u32 i){ if(i)return NoMore; strcpy((char*)r,c->k->role); return OK; }
